@@ -292,5 +292,46 @@
     return (await postingCache.get(url)) || onPage;
   }
 
-  JR.sites = { SITES, detect, formRoot, collect, jobInfo, jobDescription, postingText };
+  /* ------------------------------------------------- auto-apply buttons
+   * Only auto-apply (main.js, in a tab Onward opened for a run) asks for
+   * these, and it presses one only when the app's reply for that run says to.
+   * Everywhere else the extension leaves every Next and Submit to the user. */
+
+  const shownButton = (b) => !!b && visible(b) && !b.disabled && b.getAttribute("aria-disabled") !== "true";
+  const SUBMIT_TEXT = /^submit( (my |your )?application)?$/i;
+
+  /** Workday's footer button: "Save and Continue" (or "Next") on each step, "Submit" on the last. */
+  function workdayFooter(doc) {
+    return [...doc.querySelectorAll("[data-automation-id='bottom-navigation-next-button']")].find(shownButton) || null;
+  }
+
+  /** The button that moves a multi-step form to its next step, or null (one-page forms, the last step). */
+  function nextButton(doc, site) {
+    if (!site || !site.workday) return null;
+    const b = workdayFooter(doc);
+    return b && !SUBMIT_TEXT.test(textOf(b)) ? b : null;
+  }
+
+  /** The button that sends the application, or null before the last step. */
+  function submitButton(doc, site) {
+    if (!site) return null;
+    if (site.workday) {
+      const b = workdayFooter(doc);
+      return b && SUBMIT_TEXT.test(textOf(b)) ? b : null;
+    }
+    const SELECTORS = {
+      greenhouse: "#application-form button[type='submit'], #application_form button[type='submit'], #application-form #submit_app, #application_form #submit_app",
+      lever: "#btn-submit, button[data-qa='btn-submit'], .template-btn-submit",
+      ashby: ".ashby-application-form-submit-button",
+    };
+    const own = SELECTORS[site.name] ? [...doc.querySelectorAll(SELECTORS[site.name])].filter(shownButton) : [];
+    if (own.length === 1) return own[0];
+    // Otherwise the one button in the form that reads Submit; two or none is no answer.
+    const form = formRoot(doc, site);
+    const named = form ? [...form.querySelectorAll("button, input[type='submit']")].filter(shownButton)
+      .filter((b) => SUBMIT_TEXT.test(b.tagName === "INPUT" ? b.value.trim() : textOf(b))) : [];
+    return named.length === 1 ? named[0] : null;
+  }
+
+  JR.sites = { SITES, detect, formRoot, collect, jobInfo, jobDescription, postingText, nextButton, submitButton };
 })(globalThis);

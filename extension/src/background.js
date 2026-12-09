@@ -53,6 +53,153 @@ function clip(s, n) {
   return String(s == null ? "" : s).slice(0, n);
 }
 
+/* ----------------------------------------------------------- auto-apply
+ * Off unless the user turns it on in the Onward app, which decides
+ * everything: which job, dry run or live, and after each step whether to go
+ * on, submit, stop or hold. This side opens the job in a background tab, ties
+ * the run to that tab, and passes the page's reports and the app's replies
+ * between them. One run at a time. */
+
+const AUTO = {
+  every: 2,                        // minutes between asks for the next run
+  stale: 10 * 60 * 1000,           // no progress this long: timed out
+  noStart: 3 * 60 * 1000,          // the page never started the run: no form there
+  confirmWait: 30 * 1000,          // after Submit, how long the page waits for "application received"
+  afterSubmit: 2 * 60 * 1000,      // after Submit, how long before the run ends without a word from the page
+};
+const RUN_KEY = "autoapply:run";
+const ACTIONS = new Set(["next", "submit", "stop", "hold", "revise"]);
+const OUTCOMES = new Set(["submitted", "confirmed", "unconfirmed", "held", "stopped", "error"]);
+// Outcomes that leave nothing for the user in the tab. A held, stopped or failed run keeps its tab open.
+const CLOSE_AFTER = new Set(["submitted", "confirmed", "timeout"]);
+
+const runs = {
+  async get() {
+    try { return (await api.storage.session.get(RUN_KEY))[RUN_KEY] || null; } catch (e) { return null; }
+  },
+  async set(run) {
+    try { await api.storage.session.set({ [RUN_KEY]: run }); } catch (e) {}
+  },
+  async del() {
+    try { await api.storage.session.remove(RUN_KEY); } catch (e) {}
+  },
+};
+
+/** The active run, when the message came from its tab. */
+async function runFor(sender) {
+  const run = await runs.get();
+  return run && run.tabId != null && sender && sender.tab && sender.tab.id === run.tabId ? run : null;
+}
+
+let autoTick = null;
+/** Every couple of minutes: checks on the active run, or asks the app for the next one. */
+function autoApplyTick() {
+  if (!autoTick) {
+    autoTick = (async () => {
+      const run = await runs.get();
+      if (run) return checkRun(run);
+      let got;
+      try { got = await helper("/api/autoapply/next"); } catch (e) { return null; }
+      if (!got || got.enabled === false || !got.run_id) return null;
+      return startRun(got);
+    })().finally(() => { autoTick = null; });
+  }
+  return autoTick;
+}
+
+async function startRun(got) {
+  const run = {
+    run_id: clip(got.run_id, 100), key: clip(got.key, 500), mode: got.mode === "live" ? "live" : "dry",
+    apply_url: clip(got.apply_url, 2000), attest: got.attest === true, accounts: got.accounts !== false,
+    company: clip(got.company, 200), title: clip(got.title, 300), tabId: null, started: Date.now(), progress: Date.now(),
+    started_page: false, steps: 0, lastAction: "", submittedAt: 0,
+  };
+  // Only the job sites the extension knows; never any other address.
+  if (!SUPPORTED.test(run.apply_url)) {
+    await postResult(run, "error", "Not a job site the extension fills: " + run.apply_url);
+    return null;
+  }
+  await runs.set(run);
+  let tab;
+  try {
+    tab = await api.tabs.create({ url: run.apply_url, active: false });
+  } catch (e) {
+    // No browser window open: a new one, kept out of the way.
+    try {
+      const win = await api.windows.create({ url: run.apply_url, focused: false });
+      tab = win && win.tabs && win.tabs[0];
+    } catch (e2) {}
+    if (!tab) {
+      await finishRun(run, "error", "Couldn't open a tab: " + e.message);
+      return null;
+    }
+  }
+  run.tabId = tab.id;
+  await runs.set(run);
+  // So the "application received" page counts for this job (Ashby and Workday show no URL for it).
+  await tabJobs.set(tab.id, { key: run.key, company: run.company, title: run.title });
+  return run;
+}
+
+async function checkRun(run) {
+  const now = Date.now();
+  if (run.tabId != null) {
+    try { await api.tabs.get(run.tabId); } catch (e) { return finishRun(run, "stopped", "The tab was closed before the run finished."); }
+  }
+  if (run.submittedAt && now - run.submittedAt > AUTO.afterSubmit) {
+    return finishRun(run, "submitted", "Submit was pressed; the page never showed whether the application went through.");
+  }
+  if (!run.started_page && now - run.started > AUTO.noStart) return finishRun(run, "error", "No application form showed up on the page.");
+  if (now - run.progress > AUTO.stale) return finishRun(run, "timeout", "No progress for 10 minutes.");
+  return run;
+}
+
+async function postResult(run, outcome, detail) {
+  try { await helper("/api/autoapply/result", { run_id: run.run_id, outcome, detail: clip(detail, 2000) }); } catch (e) {}
+}
+
+/** Ends the run: the app gets the outcome, and the tab closes unless something in it is left for the user. */
+async function finishRun(run, outcome, detail) {
+  const live = await runs.get();
+  if (!live || live.run_id !== run.run_id) return null;   // already ended
+  await runs.del();
+  await postResult(run, outcome, detail);
+  if (CLOSE_AFTER.has(outcome) && run.tabId != null) api.tabs.remove(run.tabId).catch(() => {});
+  return null;
+}
+
+function cleanReport(r, run, sender) {
+  const list = (x, n) => (Array.isArray(x) ? x.slice(0, n) : []);
+  return {
+    run_id: run.run_id,
+    url: clip((sender && sender.url) || r.url, 2000),
+    step: clip(r.step, 200),
+    index: run.steps,
+    final: !!r.final,
+    fields: list(r.fields, 300).map((f) => Object.assign({
+      label: clip(f && f.label, 500), kind: clip(f && f.kind, 30), required: !!(f && f.required),
+      value: clip(f && f.value, 5000), source: f && f.source ? clip(f.source, 20) : null, status: clip(f && f.status, 20),
+    }, f && Number(f.max_chars) > 0 ? { max_chars: Math.min(Math.floor(Number(f.max_chars)), 100000) } : {})),
+    needs: list(r.needs, 100).map((n) => ({ label: clip(n && n.label, 500), why: clip(n && n.why, 500), required: !!(n && n.required) })),
+    captcha: !!r.captcha,
+    errors: list(r.errors, 30).map((e) => clip(e, 500)),
+    account: ["signin", "create", "verify"].includes(r.account) ? r.account : null,
+  };
+}
+
+if (api.alarms) {
+  api.alarms.get("autoapply").then((a) => {
+    if (!a) api.alarms.create("autoapply", { delayInMinutes: 1, periodInMinutes: AUTO.every });
+  }).catch(() => {});
+  api.alarms.onAlarm.addListener((a) => { if (a.name === "autoapply") autoApplyTick().catch(() => {}); });
+}
+if (api.tabs && api.tabs.onRemoved) {
+  api.tabs.onRemoved.addListener(async (tabId) => {
+    const run = await runs.get();
+    if (run && run.tabId === tabId) finishRun(run, "stopped", "The tab was closed before the run finished.");
+  });
+}
+
 /* ------------------------------------------------------------------ kit */
 
 const KIT_FRESH = 60 * 1000;
@@ -245,6 +392,76 @@ const HANDLERS = {
   },
   async "jr:helperStatus"() {
     return helper("/api/status");
+  },
+  /* Auto-apply: whether this tab is the active run's, and the run's mode. */
+  async "jr:autoRun"(msg, sender) {
+    if (autoTick) await autoTick.catch(() => {});
+    const run = await runFor(sender);
+    if (!run) return { run: null };
+    return { run: { run_id: run.run_id, mode: run.mode, attest: run.attest, accounts: run.accounts, submittedAt: run.submittedAt,
+      confirm_wait: AUTO.confirmWait } };
+  },
+  async "jr:autoProgress"(msg, sender) {
+    const run = await runFor(sender);
+    if (!run) return { ok: false };
+    Object.assign(run, { progress: Date.now(), started_page: true });
+    await runs.set(run);
+    return { ok: true };
+  },
+  /* A step's report goes to the app; its reply comes back, held to this run and its mode. */
+  async "jr:autoReport"(msg, sender) {
+    const run = await runFor(sender);
+    if (!run) return { action: "stop", reasons: ["This auto-apply run has ended."] };
+    run.steps += 1;
+    const body = cleanReport(msg.report || {}, run, sender);
+    Object.assign(run, { progress: Date.now(), started_page: true, lastAction: "" });
+    await runs.set(run);
+    let reply;
+    try {
+      reply = (await helper("/api/autoapply/report", body)) || {};
+    } catch (e) {
+      reply = { action: "hold", reasons: ["Couldn't reach Onward: " + e.message] };
+    }
+    let action = ACTIONS.has(reply.action) ? reply.action : "hold";
+    const reasons = (Array.isArray(reply.reasons) ? reply.reasons : []).slice(0, 20).map((x) => clip(x, 500));
+    if (!ACTIONS.has(reply.action)) reasons.push("Onward's answer wasn't understood.");
+    if (reply.run_id && reply.run_id !== run.run_id) { action = "stop"; reasons.push("Onward answered for another run."); }
+    if (action === "next" && body.account && body.account !== "verify" && !run.accounts) {
+      action = "hold";
+      reasons.push("Onward isn't allowed to sign in or create accounts.");
+    }
+    const answers = action === "revise" ? (Array.isArray(reply.answers) ? reply.answers : []).slice(0, 60)
+      .map((a) => ({ label: clip(a && a.label, 500), value: clip(a && a.value, 20000) })) : undefined;
+    if (action === "submit" && (run.mode !== "live" || !body.final)) {
+      action = "stop";
+      reasons.push(run.mode !== "live" ? "Dry run: stopped before Submit." : "Submit is only pressed on the last step.");
+    }
+    const now = await runs.get();
+    if (!now || now.run_id !== run.run_id) return { action: "stop", reasons: ["This auto-apply run has ended."] };
+    Object.assign(now, { progress: Date.now(), lastAction: action, steps: run.steps });
+    await runs.set(now);
+    const attest = typeof reply.attest === "boolean" ? reply.attest : run.attest;
+    return { action, reasons, answers, attest, run_id: run.run_id, mode: run.mode };
+  },
+  /* Asked just before the page presses Submit: only after a "submit" reply in a live run. */
+  async "jr:autoSubmitted"(msg, sender) {
+    const run = await runFor(sender);
+    if (!run || run.mode !== "live" || run.lastAction !== "submit" || run.submittedAt) return { ok: false };
+    Object.assign(run, { submittedAt: Date.now(), progress: Date.now(), lastAction: "" });
+    await runs.set(run);
+    return { ok: true };
+  },
+  async "jr:autoResult"(msg, sender) {
+    const run = await runFor(sender);
+    if (!run) return { ok: false };
+    let outcome = OUTCOMES.has(msg.outcome) ? msg.outcome : "error";
+    let detail = clip(msg.detail, 2000);
+    if ((outcome === "confirmed" || outcome === "unconfirmed" || outcome === "submitted") && !run.submittedAt) {
+      detail = `The page reported "${outcome}" without Submit being pressed. ` + detail;
+      outcome = "error";
+    }
+    await finishRun(run, outcome, detail);
+    return { ok: true, closed: CLOSE_AFTER.has(outcome) };
   },
   async "jr:openOptions"() {
     await api.runtime.openOptionsPage();

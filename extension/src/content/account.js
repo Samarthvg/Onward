@@ -1,7 +1,8 @@
 /* Job sites' sign-in and create-account pages (Workday has one per
  * company): fills the email and the password saved in Onward's Apply kit.
- * It never presses Sign In or Create Account, never ticks an agreement,
- * and leaves a CAPTCHA or an email check to the user.
+ * It never presses Sign In or Create Account and never ticks an agreement,
+ * except in an auto-apply run whose reply from the app says to, and it
+ * leaves a CAPTCHA or an email check to the user.
  */
 (function (root) {
   "use strict";
@@ -40,5 +41,57 @@
     return done;
   }
 
-  JR.account = { find, fill };
+  /* ------------------------------------------------------- auto-apply
+   * Only auto-apply uses these, in a tab Onward opened for a run, and only
+   * when the app's reply for that run is "next". Elsewhere the agreement and
+   * the button stay the user's. */
+
+  const visibleEl = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+
+  /** The form's wrapper: the nearest one holding the email and every password box. */
+  function scopeOf(form) {
+    let s = form.password.form || form.password.parentElement;
+    while (s && s.parentElement && !(s.contains(form.email) && (!form.verify || s.contains(form.verify)))) s = s.parentElement;
+    // Workday's page wrapper, when there is one, also holds the agreement and the button.
+    const page = form.password.closest("[data-automation-id='createAccountPage'], [data-automation-id='signInPage'], [data-automation-id*='signIn'], [data-automation-id*='createAccount']");
+    return page && page.contains(s) ? page : s;
+  }
+
+  /** The agreement checkbox on a create-account page ("I agree to the terms"), or null. */
+  function agreement(form) {
+    const scope = scopeOf(form);
+    if (!scope) return null;
+    return [...scope.querySelectorAll("input[type='checkbox']")].filter((c) => !c.disabled && (visibleEl(c) || visibleEl(c.closest("label"))))
+      .find((c) => /createAccountCheckbox|agree|terms|consent|privacy/i.test([c.getAttribute("data-automation-id"), c.id, c.name,
+        c.getAttribute("aria-label"), c.closest("label") ? c.closest("label").textContent : "",
+        c.labels && c.labels[0] ? c.labels[0].textContent : ""].join(" "))) || null;
+  }
+
+  /** The Sign In or Create Account button. Workday lays a clickable cover over its button; that cover takes the click. */
+  function button(form) {
+    const scope = scopeOf(form);
+    if (!scope) return null;
+    const want = form.kind === "create" ? /^create account$/i : /^sign in$/i;
+    const aid = form.kind === "create" ? "createAccountSubmitButton" : "signInSubmitButton";
+    const name = (b) => (b.getAttribute("aria-label") || b.textContent || "").trim();
+    const all = [...scope.querySelectorAll("button, [role='button'], input[type='submit']")].filter((b) => visibleEl(b) && !b.disabled);
+    const cover = all.find((b) => b.getAttribute("data-automation-id") === "click_filter" && want.test(name(b)));
+    if (cover) return cover;
+    return all.find((b) => b.getAttribute("data-automation-id") === aid)
+      || all.find((b) => want.test(b.tagName === "INPUT" ? b.value.trim() : name(b))) || null;
+  }
+
+  /** A page asking the user to confirm their email before going on. */
+  function verifyPage(doc) {
+    if ([...doc.querySelectorAll("input[type='password']")].some(shown)) return false;
+    const VERIFY = /verify your (email|account|e-mail)|verification (email|e-mail|link|code)|(we've|we have) sent (you )?an? (email|e-mail|verification)|check your (email|e-mail|inbox)|confirm your (email|e-mail) address/i;
+    for (const n of doc.querySelectorAll("h1, h2, h3, h4, p, [role='alert'], [role='status'], [role='dialog'], [data-automation-id]")) {
+      if (n.closest("#onward-autofill") || !visibleEl(n)) continue;
+      const t = (n.textContent || "").trim();
+      if (t && t.length <= 400 && VERIFY.test(t)) return true;
+    }
+    return false;
+  }
+
+  JR.account = { find, fill, agreement, button, verifyPage };
 })(globalThis);

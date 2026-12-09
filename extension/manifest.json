@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Onward Autofill",
-  "version": "0.3.4",
-  "description": "Fills Greenhouse, Lever, Ashby and Workday job applications from the Onward app. Never submits.",
+  "version": "0.4.0",
+  "description": "Fills Greenhouse, Lever, Ashby and Workday job applications from the Onward app. Submits only in auto-apply, after you turn it on in Onward.",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -25,7 +25,7 @@
     "service_worker": "src/background.js",
     "scripts": ["src/background.js"]
   },
-  "permissions": ["storage"],
+  "permissions": ["storage", "tabs", "alarms"],
   "host_permissions": [
     "https://job-boards.greenhouse.io/*",
     "https://boards.greenhouse.io/*",

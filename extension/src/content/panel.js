@@ -67,10 +67,12 @@
     .next { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 6px; }
     a.btn { display: inline-block; text-decoration: none; border-radius: var(--radius-ctl); padding: 5px 12px; background: var(--primary); color: var(--primary-ink); font-weight: 600; width: fit-content; }
     a.btn:hover { opacity: .88; }
+    .auto { margin: 0 0 8px; padding: 6px 8px; border-radius: 6px; background: var(--caution-soft); color: var(--caution); font-weight: 600; overflow-wrap: anywhere; }
   `;
 
   let host = null, shadow = null, handlers = null;
-  const view = { open: false, busy: false, status: "", items: [], step: "", prepared: null, done: null };
+  // `auto`: set only in a tab running an Onward auto-apply run ({ mode, text }).
+  const view = { open: false, busy: false, status: "", items: [], step: "", prepared: null, done: null, auto: null };
 
   function el(tag, attrs, ...kids) {
     const n = document.createElement(tag);
@@ -209,6 +211,7 @@
     const filled = view.items.filter((i) => i.status === "filled");
     const had = view.items.filter((i) => i.status === "had");
     const body = el("div", { class: "body" },
+      view.auto ? el("div", { class: "auto", role: "status" }, view.auto.text) : null,
       el("div", { class: "status" }, view.status),
       view.prepared ? el("div", { class: "prep" }, view.prepared) : null,
       (view.sections || []).map(sectionBox),
@@ -216,13 +219,20 @@
       filled.length ? [el("h3", null, `Filled (${filled.length})`), el("ul", null, filled.map(item))] : null,
       had.length ? el("details", null, el("summary", null, `Already answered (${had.length})`), el("ul", null, had.map(item))) : null,
       view.next ? nextBox(view.next, "Go to next job") : null,
-      el("div", { class: "note" }, "Nothing is submitted. Check every answer, then press Submit yourself. ",
+      el("div", { class: "note" }, noteText(),
         el("a", { href: "#", onclick: (e) => { e.preventDefault(); handlers.options(); } }, "Edit saved answers")));
     wrap.append(el("div", { class: "panel", role: "dialog", "aria-label": "Onward Autofill" },
       el("header", null, el("b", null, "Onward Autofill"),
         el("button", { class: "primary", disabled: view.busy, onclick: () => handlers.fill() }, view.busy ? "Filling…" : view.step ? "Fill this step" : "Fill again"),
         el("button", { class: "x", title: "Close", "aria-label": "Close", onclick: () => { view.open = false; render(); } }, "×")),
       body));
+  }
+
+  function noteText() {
+    if (!view.auto) return "Nothing is submitted. Check every answer, then press Submit yourself. ";
+    return view.auto.mode === "live"
+      ? "Auto-apply is on in Onward. It submits this application only if every check passes. "
+      : "Auto-apply dry run: Onward fills every step and stops before Submit. ";
   }
 
   /** After the ATS confirmed the application: what was recorded, and the next job in the queue. */
@@ -238,7 +248,8 @@
   // cancelled. Not from inside an embedded form, which can't move the page.
   const NEXT_IN = 8;
   function startNext(d) {
-    if (d.timer || d.cancelled || view.frame || !d.next || d.error) return;
+    // Not in an auto-apply tab: Onward opens the next run itself.
+    if (d.timer || d.cancelled || view.frame || view.auto || !d.next || d.error) return;
     d.left = NEXT_IN;
     d.timer = setInterval(() => {
       d.left -= 1;
@@ -253,6 +264,7 @@
     startNext(d);
     const counting = d.timer && !d.cancelled;
     const body = el("div", { class: "body" },
+      view.auto ? el("div", { class: "auto", role: "status" }, view.auto.text) : null,
       el("div", { class: "status" }, d.error ? d.error : `Marked as applied${d.title ? `: ${d.title} at ${d.company}` : ""}.`),
       counting ? el("div", { class: "row" }, el("span", null, `Opening the next one in ${d.left}s.`),
         el("button", { onclick: () => { d.cancelled = true; clearInterval(d.timer); render(); } }, "Stay here")) : null,

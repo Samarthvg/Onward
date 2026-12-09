@@ -2,7 +2,7 @@
 
 A browser extension that fills job applications on Greenhouse, Lever, Ashby and Workday from the Onward app: your Apply kit details, your standard and demographic answers, and the resume Onward picked for that job (tailored, or your master). It picks dropdown, radio and checkbox answers, fills work history from your master resume, remembers what you type into other questions, and drafts written answers on your ChatGPT or Claude login. A form for a job your apply queue prepared fills itself as soon as it opens.
 
-It never submits anything. You always review the form and press Submit yourself.
+It never submits anything unless you turn on auto-apply in the Onward app (off by default). Otherwise you always review the form and press Submit yourself.
 
 Built for Firefox first (Manifest V3). The same folder loads in Chrome and Edge.
 
@@ -89,9 +89,19 @@ Onward prepares your best matches before you open them (see **Apply queue** in t
 - Questions with a drafted answer are filled and marked like any AI answer (amber outline, "AI answer, check it"). The extension's own rules still decide which questions those may be: sponsorship, work authorization, demographic, salary, legal and consent questions only ever take your saved answers.
 - After you press Submit, the ATS's "application received" page marks the job applied in Onward, and the next job in your list or queue opens after a few seconds (**Stay here** stops it). Greenhouse and Lever have their own confirmation URLs; for Ashby and Workday the thank-you message only counts in a tab that showed an Onward job's form.
 
+## Auto-apply
+
+Off until you turn it on in the Onward app, which decides everything: which job, whether it's a dry run or live, and what happens after each step.
+
+- Every 2 minutes the extension asks Onward for the next application. It opens it in a background tab, one at a time, and only on Greenhouse, Lever, Ashby and Workday.
+- Each step is filled as usual, then sent to Onward: every field with where its value came from, what's missing, any CAPTCHA or bot check, and any error the page shows. Onward replies go on, submit, stop, hold, or revise (rewritten answers that go into their fields before the step is sent again).
+- The extension presses Next, Sign In or Create Account only when Onward's reply says so, and Submit only on the last step of a live run. A dry run fills every step and stops before Submit.
+- Agreement, consent and "I certify" boxes are ticked only when you allowed it in Onward. Sign In and Create Account are pressed only when you allowed that too. An email check, a CAPTCHA or anything uncertain is held: the tab stays open for you and the panel says why.
+- After Submit it waits up to 30 seconds for the site's "application received" page and reports whether it came. The tab closes after a confirmed application, or after 10 minutes with no progress.
+
 ## Safety rules
 
-The extension never:
+Outside an auto-apply run, the extension never:
 
 - presses Submit, Next, Apply, Save and Continue or any other button that sends the form or moves it along, and never submits a form;
 - creates an account or signs in;
@@ -112,7 +122,7 @@ The extension never:
 | `src/content/main.js` | Runs the fill, remembers answers, drafts, follows Workday steps. Waits for the page to finish loading and go quiet first, because adding anything to a React page before it hydrates breaks it (Greenhouse's Remix boards). |
 | `src/content/panel.js` | The in-page panel, in a shadow root. |
 | `src/content/history.js` | Work Experience and Education rows, filled from the helper's `/api/resume/entries` (parsed from the master resume by `resume_tex.history()`). |
-| `src/background.js` | Toolbar button, shortcut, and the only code that calls the helper. Keeps the last copy of `/api/kit` (the Apply kit, answers, master resume), backs saved answers up to Onward, and remembers which job each tab's form belongs to (session storage), for the confirmation page. |
+| `src/background.js` | Toolbar button, shortcut, auto-apply runs (`/api/autoapply/*`), and the only code that calls the helper. Keeps the last copy of `/api/kit` (the Apply kit, answers, master resume), backs saved answers up to Onward, and remembers which job each tab's form belongs to (session storage), for the confirmation page. |
 | `src/options/` | Options page: the connection, the behaviour switches and the saved answers. |
 
 The helper side is `/api/kit` and `/api/draft` in `server.py` (the kit itself is kept by `kit.py`) and `draft_answer()` in `tailor.py`; the apply queue's `/api/prepared` and `/api/applied` are in `server.py`, backed by `prep.py`. The endpoint accepts requests from the dashboard's origin, or from an extension origin that sends the `X-Onward-Client: autofill` header. Websites can't send that header without a CORS preflight, which the helper never answers.
@@ -128,6 +138,7 @@ From `extension/test` (run `npm install` once):
 | `npm run test:live` | Read-only runs on live Greenhouse, Lever and Ashby forms in both browsers. It uses obviously fake details, attaches no resume, and the Chromium run aborts any request that looks like a submission. |
 | `node run-mocks.mjs --real-draft` | One real draft through your ChatGPT login. |
 | `node prepared.mjs` | The apply queue, with a fake helper: prepared resume and drafted answers on the Greenhouse and Ashby mocks, a queued form filling itself, the master fallback, confirmation pages and opening the next job. Part of `npm test`. |
+| `node autopilot.mjs` | Auto-apply with a fake Onward: Submit pressed once in live runs and never in dry runs on Greenhouse, Lever and Ashby, every Workday step walked, CAPTCHAs, page errors, account pages, revised answers, timeouts, and normal tabs left alone. Part of `npm test`. |
 | `python test_draft_endpoint.py` | Who may call `/api/draft`, on a spare port. Run from the repository root. |
 
 Workday mocks follow commonly seen `data-automation-id` names. Real Workday tenants vary and a live Workday form needs an account, so the automated tests can't cover live Workday; it has been used on real Workday applications by hand. If a live Workday step misses fields, look at the input's `data-automation-id` and its `formField-*` wrapper in devtools.

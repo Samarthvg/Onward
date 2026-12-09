@@ -6,6 +6,10 @@
  * It never clicks Submit, Next, Apply or any other control that sends or
  * advances the form. On a job site's sign-in or create-account page it
  * types the saved email and password (account.js), and the user presses the button.
+ *
+ * The one exception is auto-apply (the end of this file): in a tab the
+ * background opened for a run the user turned on in the Onward app, each
+ * step is reported to the app and moved on only as its reply says.
  */
 (function (root) {
   "use strict";
@@ -13,7 +17,7 @@
   const api = root.browser || root.chrome;
   const R = JR.rules;
   const { classify, answerFor, alternatives, asText, normQ, DECLINE } = R;
-  const { textOf, typeInto, sleep } = JR.dom;
+  const { textOf, typeInto, sleep, visible, labelFor, clickSeq } = JR.dom;
   const W = JR.widgets;
   const inFrame = window !== window.top;
 
@@ -25,6 +29,8 @@
   const stepsFilled = new Set();
   let stepSig = "";
   let sections = [];                  // Work Experience / Education sections that differ from the resume
+  let lastItems = [];                 // what the last fill found, for auto-apply's report
+  let auto = null;                    // this tab's auto-apply run, when the background opened it for one
 
   /** Work-history and education fields are the resume's to answer, never the AI's. */
   const notForAI = (q) => !!(q.history || R.historyField(q.label, q.attrs));
@@ -249,8 +255,9 @@
       const n = items.filter((i) => i.status === "filled").length;
       const left = items.filter((i) => i.status === "needs").length;
       stepsFilled.add(stepSig);
+      lastItems = items;
       JR.panel.update({ busy: false, step: "", items, sections, prepared: preparedLine(prep, items),
-        status: `Filled ${n} field${n === 1 ? "" : "s"}.` + (left ? ` ${left} need${left === 1 ? "s" : ""} you.` : " Review, then submit yourself.") });
+        status: `Filled ${n} field${n === 1 ? "" : "s"}.` + (left ? ` ${left} need${left === 1 ? "s" : ""} you.` : auto ? "" : " Review, then submit yourself.") });
       return summary();
     } finally {
       running = false;
@@ -329,7 +336,7 @@
   const CONFIRM_URL = /\/jobs\/\d+\/confirmation\b|\/job_app\/confirmation\b|^\/[^/]+\/[0-9a-f-]{36}\/thanks\b/;
   const CONFIRM_TEXT = /thanks? (you )?for (applying|your application|submitting)|application (was |has been )?(successfully )?(submitted|received)|(we've|we have) received your application|your application (was|has been) (successfully )?(submitted|received|sent)/i;
   const CONFIRM_SPOTS = "h1, h2, h3, h4, [role=alert], [role=status], [role=dialog], [class*='success'], [class*='confirmation'], [class*='thank'], [data-automation-id*='onfirm']";
-  let confirmed = false;
+  let confirmed = null;   // the "applied" message, once sent
 
   function confirmationShown() {
     if (CONFIRM_URL.test(location.pathname)) return "url";
@@ -341,11 +348,15 @@
     return null;
   }
 
-  async function checkConfirmation() {
-    if (confirmed) return;
+  function checkConfirmation() {
+    if (confirmed) return confirmed;
     const how = confirmationShown();
-    if (!how) return;
-    confirmed = true;
+    if (!how) return null;
+    confirmed = recordApplied(how);
+    return confirmed;
+  }
+
+  async function recordApplied(how) {
     let res;
     try {
       res = await api.runtime.sendMessage({ type: "jr:applied", url: location.href, byUrl: how === "url" });
@@ -688,6 +699,7 @@
   function check() {
     checkConfirmation();
     if (!site) site = JR.sites.detect(document);
+    if (auto) { autoCheck(); return; }
     if (site && site.workday) checkAccount();
     const form = site && JR.sites.formRoot(document, site);
     if (!form) return;
@@ -748,7 +760,8 @@
   }
 
   for (const t of ["input", "change", "click", "keyup"]) document.addEventListener(t, onEdit, true);
-  settled().then(() => {
+  settled().then(async () => {
+    await startAuto();
     const obs = new MutationObserver(() => {
       clearTimeout(checkTimer);
       checkTimer = setTimeout(check, 600);
@@ -769,6 +782,423 @@
   api.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && (changes.profile || changes.answers || changes.settings)) store = null;
   });
+
+  /* ----------------------------------------------------------- auto-apply
+   * Only in a tab the background opened for an auto-apply run. Each step is
+   * filled as usual, then reported to the Onward app with what was filled
+   * from where, what is still missing, any CAPTCHA and any error on the
+   * page. The app replies: "next" (press the step's Next, or Sign In /
+   * Create Account), "submit" (press Submit: only on the last step, and only
+   * in a live run), "stop" (leave the filled form) or "hold" (leave the tab
+   * to the user). Nothing is pressed without that reply. */
+
+  let autoBusy = false, autoAgain = false;
+  const autoHandled = new Set();          // step signatures already reported
+  const autoTries = new Map();            // step signature -> times reported
+  const autoAccounts = new WeakSet();     // account forms already reported, by password box
+
+  async function startAuto() {
+    const r = await api.runtime.sendMessage({ type: "jr:autoRun" }).catch(() => null);
+    if (r && r.run && r.run.run_id) auto = Object.assign({ done: false }, r.run);
+  }
+
+  const runName = () => (auto.mode === "live" ? "live run" : "dry run");
+
+  function autoStatus(text) {
+    if (!JR.panel.mount(handlers)) return;
+    if (inFrame) JR.panel.update({ frame: true });
+    JR.panel.update({ open: true, auto: { mode: auto.mode, text: "Onward auto-apply: " + text } });
+  }
+
+  function autoCheck() {
+    if (!auto || auto.done) return;
+    if (autoBusy) { autoAgain = true; return; }
+    autoBusy = true;
+    autoStep().catch((e) => autoEnd("error", "The page script failed: " + e.message)).finally(() => {
+      autoBusy = false;
+      if (autoAgain) { autoAgain = false; setTimeout(autoCheck, 300); }
+    });
+  }
+
+  const progress = () => api.runtime.sendMessage({ type: "jr:autoProgress" }).catch(() => null);
+
+  async function autoEnd(outcome, detail) {
+    if (!auto || auto.done) return;
+    auto.done = true;
+    await api.runtime.sendMessage({ type: "jr:autoResult", outcome, detail: detail || "" }).catch(() => null);
+  }
+
+  async function send(report) {
+    const reply = await api.runtime.sendMessage({ type: "jr:autoReport", report }).catch((e) => ({ error: e.message }));
+    if (!reply || reply.error) return { action: "hold", reasons: ["Couldn't reach the extension's background: " + ((reply && reply.error) || "no answer")], run_id: auto.run_id };
+    return reply;
+  }
+
+  /** Presses a button for the run. Never called outside one. */
+  async function press(b) {
+    if (!auto || auto.done || !b) return false;
+    b.scrollIntoView({ block: "center" });
+    await sleep(300);
+    clickSeq(b);
+    return true;
+  }
+
+  async function autoStep() {
+    if (!site) site = JR.sites.detect(document);
+    if (auto.submittedAt) return afterSubmit();
+    if (site && site.workday) {
+      const acct = JR.account.find(document);
+      if (acct) return autoAccount(acct);
+      if (JR.account.verifyPage(document)) return reportPage("verify:" + location.pathname, { step: "Verify email", account: "verify" });
+    }
+    const form = site && JR.sites.formRoot(document, site);
+    const next = site && JR.sites.nextButton(document, site);
+    const submit = site && JR.sites.submitButton(document, site);
+    if (!form && !next && !submit) {
+      if (captchaShown(document)) return reportPage("captcha:" + location.pathname, { step: "Bot check" });
+      return;   // nothing to work on yet
+    }
+    const sig = stepSignature();
+    if (autoHandled.has(sig)) return;
+    autoHandled.add(sig);
+    const tries = (autoTries.get(sig) || 0) + 1;
+    autoTries.set(sig, tries);
+    stepSig = sig;
+    progress();
+    autoStatus(`${runName()}, filling`);
+    lastItems = [];
+    if (form) {
+      await fill();
+      if (auto.attest) attestBoxes(lastItems);
+      await sleep(500);   // fields commit on blur
+    }
+    const final = !!JR.sites.submitButton(document, site) && !JR.sites.nextButton(document, site);
+    const report = () => Object.assign(itemsReport(lastItems), { step: stepName(), final, captcha: captchaShown(document),
+      errors: pageErrors(document), account: null, url: location.href });
+    autoStatus(`${runName()}, checking with Onward`);
+    let reply = await send(report());
+    // "revise": Onward rewrote some answers; they go into their fields and the step is reported again.
+    for (let n = 0; reply.action === "revise" && n < 3 && !auto.done; n++) {
+      autoStatus(`${runName()}, putting in Onward's revised answers`);
+      await revise(reply.answers);
+      await sleep(500);
+      reply = await send(report());
+    }
+    if (auto.done) return;
+    if (reply.action === "revise") {
+      autoStatus("held: Onward's revised answers still didn't pass.");
+      return autoEnd("held", "Answers were revised three times and still didn't pass.");
+    }
+    if (reply.action === "next") {
+      if (final) return autoEnd("error", "Onward said next on the last step.");
+      const b = JR.sites.nextButton(document, site);
+      if (!b) return autoEnd("error", "Couldn't find the button to the next step.");
+      autoStatus(`${runName()}, going to the next step`);
+      await press(b);
+      if (await moved(() => stepSignature() !== sig || !!JR.account.find(document) || !!confirmationShown())) return;
+      // Still here: report the step again with whatever the page now says is wrong.
+      if (tries >= 2) return autoEnd("error", "The page didn't go on after Next." + errorsLine());
+      autoHandled.delete(sig);
+      autoAgain = true;
+      return;
+    }
+    if (reply.action === "submit") return autoSubmit(reply, final);
+    return settle(reply);
+  }
+
+  /** "stop" or "hold" (or anything else): the run ends with the form left as it is. */
+  function settle(reply) {
+    const reasons = (reply.reasons || []).filter(Boolean).join(" ");
+    if (reply.action === "stop") {
+      autoStatus(auto.mode === "dry" && !reasons ? "dry run finished. Nothing was submitted." : `stopped. ${reasons || "Nothing was submitted."}`);
+      return autoEnd("stopped", reasons);
+    }
+    if (reply.action === "hold") {
+      autoStatus(`held: ${reasons || "Onward left this one for you."}`);
+      return autoEnd("held", reasons);
+    }
+    if (reply.action === "revise") {
+      autoStatus("held: nothing on this page to revise.");
+      return autoEnd("held", "Onward sent revised answers for a page without those questions.");
+    }
+    autoStatus("stopped: Onward's answer wasn't understood.");
+    return autoEnd("error", "Unknown reply: " + String(reply.action));
+  }
+
+  async function autoSubmit(reply, final) {
+    const b = JR.sites.submitButton(document, site);
+    // Every condition again, on this side too.
+    if (auto.mode !== "live" || reply.mode !== "live" || reply.run_id !== auto.run_id || !final || !b) {
+      autoStatus("stopped before Submit. Nothing was submitted.");
+      return autoEnd("stopped", auto.mode !== "live" ? "Dry run: Submit is never pressed." : !b ? "Couldn't find the Submit button." : "Submit wasn't allowed on this step.");
+    }
+    const ok = await api.runtime.sendMessage({ type: "jr:autoSubmitted" }).catch(() => null);
+    if (!ok || !ok.ok) {
+      autoStatus("stopped before Submit. Nothing was submitted.");
+      return autoEnd("stopped", "The run's Submit wasn't confirmed.");
+    }
+    auto.submittedAt = Date.now();
+    autoStatus("live run, submitted. Waiting for the site to confirm.");
+    await press(b);
+    return afterSubmit();
+  }
+
+  /** After Submit, on this page or the one it led to: confirmed, held for a CAPTCHA, or unconfirmed. */
+  async function afterSubmit() {
+    const end = auto.submittedAt + (auto.confirm_wait || 30000);
+    while (auto && !auto.done) {
+      if (confirmationShown()) {
+        await checkConfirmation();   // the application is recorded before the run ends and its tab closes
+        autoStatus("live run, submitted and confirmed.");
+        return autoEnd("confirmed", "");
+      }
+      if (captchaShown(document)) {
+        autoStatus("held: a bot check appeared after Submit. Finish it yourself.");
+        return autoEnd("held", "A CAPTCHA or bot check appeared after Submit.");
+      }
+      const errs = Date.now() - auto.submittedAt > 2000 ? pageErrors(document) : [];
+      if (errs.length) {
+        autoStatus("submitted, but the page shows errors. Check it yourself.");
+        return autoEnd("unconfirmed", "The page showed errors after Submit:" + errorsLine(errs));
+      }
+      if (Date.now() > end) {
+        autoStatus("submitted, but the site didn't confirm it. Check it yourself.");
+        return autoEnd("unconfirmed", `No confirmation within ${Math.round((auto.confirm_wait || 30000) / 1000)} seconds.`);
+      }
+      await sleep(1000);
+    }
+  }
+
+  /** Waits for the page to move on after a press. */
+  async function moved(test, timeout = 20000) {
+    const end = Date.now() + timeout;
+    while (Date.now() < end) {
+      await sleep(500);
+      if (test()) return true;
+    }
+    return false;
+  }
+
+  /** A page with nothing to fill (an email check, a bot check): reported once, never pressed. */
+  async function reportPage(key, extra) {
+    if (autoHandled.has(key)) return;
+    autoHandled.add(key);
+    progress();
+    autoStatus(`${runName()}, checking with Onward`);
+    const reply = await send(Object.assign({ fields: [], needs: [], final: false, captcha: captchaShown(document),
+      errors: pageErrors(document), account: null, url: location.href }, extra));
+    if (auto.done) return;
+    if (reply.action === "next" || reply.action === "submit") {
+      autoStatus("held: nothing on this page to go on with.");
+      return autoEnd("held", "Onward said " + reply.action + " on a page with nothing to press: " + extra.step + ".");
+    }
+    return settle(reply);
+  }
+
+  /** A Workday sign-in or create-account page: filled as always, then pressed only on "next". */
+  async function autoAccount(form) {
+    if (autoAccounts.has(form.password)) return;
+    autoAccounts.add(form.password);
+    progress();
+    const step = form.kind === "create" ? "Create Account" : "Sign In";
+    autoStatus(`${runName()}, filling ${step}`);
+    const acct = await api.runtime.sendMessage({ type: "jr:account" }).catch((e) => ({ error: e.message }));
+    const needs = [];
+    if (!acct || acct.error) needs.push({ label: "Job site account", why: (acct && acct.error) || "Onward didn't answer." });
+    else JR.account.fill(form, acct);
+    await sleep(300);
+    const agree = JR.account.agreement(form);
+    const box = (label, el, kind) => ({ label, kind, required: true, value: kind === "password" ? "" : el.value,
+      source: el.value ? "kit" : null, status: el.value ? "filled" : "needs" });
+    const fields = [box("Email", form.email, "email"), box("Password", form.password, "password")];
+    if (form.verify) fields.push(box("Verify password", form.verify, "password"));
+    for (const f of fields) if (f.status === "needs" && !needs.length) needs.push({ label: f.label, why: "no saved account details" });
+    const agreeLabel = agree ? (textOf(agree.closest("label")) || labelFor(agree) || "Agreement") : "";
+    if (agree) fields.push({ label: agreeLabel, kind: "checkbox", required: true, value: agree.checked ? "checked" : "",
+      source: agree.checked ? "page" : null, status: agree.checked ? "had" : "needs" });
+    const reply = await send({ step, final: false, fields, needs, captcha: captchaShown(document), errors: pageErrors(document),
+      account: form.kind, url: location.href });
+    if (auto.done) return;
+    if (reply.action === "next" && !auto.accounts) {
+      autoStatus(`held: press ${step} yourself.`);
+      return autoEnd("held", "Onward isn't allowed to sign in or create accounts.");
+    }
+    if (reply.action !== "next") {
+      if (reply.action === "submit") { autoStatus("held: Submit on an account page."); return autoEnd("held", "Onward said submit on an account page."); }
+      return settle(reply);
+    }
+    if (!form.password.value || !form.email.value) {
+      autoStatus("held: the account details aren't filled in.");
+      return autoEnd("held", "The email or password box is empty.");
+    }
+    if (agree && !agree.checked) {
+      // Only when the user let Onward agree for them (the reply's "attest", else the run's).
+      const attest = typeof reply.attest === "boolean" ? reply.attest : auto.attest;
+      if (!attest) {
+        autoStatus(`held: tick "${agreeLabel}" yourself.`);
+        return autoEnd("held", "The agreement needs ticking and Onward may not agree for you.");
+      }
+      agree.click();
+      if (!agree.checked) return autoEnd("held", "Couldn't tick the agreement.");
+    }
+    const b = JR.account.button(form);
+    if (!b) { autoStatus(`held: press ${step} yourself.`); return autoEnd("held", `Couldn't find the ${step} button.`); }
+    autoStatus(`${runName()}, pressing ${step}`);
+    await press(b);
+    if (await moved(() => !form.password.isConnected || !visible(form.password))) return;
+    autoStatus(`held: ${step} didn't go through.`);
+    return autoEnd("held", `${step} didn't go through.` + errorsLine());
+  }
+
+  /* Consent and "I certify my answers are true" boxes: ticked only in a run where the user allowed it. */
+  const ATTEST = /\b(i (hereby )?(certify|attest|confirm|acknowledge|agree|consent)|by (checking|ticking|selecting) this box|i have read and (agree|consent|accept|acknowledge)|terms (and|&) conditions|privacy (policy|notice))\b/i;
+  function attestBoxes(items) {
+    for (const it of items) {
+      const q = it.q;
+      if (it.status !== "needs" || !q || q.kind !== "checkbox" || !q.single || q.el.checked || !ATTEST.test(it.label || "")) continue;
+      q.el.click();
+      if (!q.el.checked) continue;
+      filledByUs.set(q.el, { value: "checked", source: "attest" });
+      mark(q, "filled");
+      Object.assign(it, { status: "filled", value: "checked", source: "attest", why: "" });
+    }
+  }
+
+  /** Puts Onward's revised answers into the fields with those exact labels. */
+  async function revise(answers) {
+    for (const a of Array.isArray(answers) ? answers : []) {
+      const value = String((a && a.value) || "");
+      const it = lastItems.find((x) => x.kind && x.q && x.label === String((a && a.label) || ""));
+      if (!it || !value) continue;
+      const q = it.q;
+      const typed = q.kind === "textarea" || (AI_TEXT.has(q.kind) && q.kind !== "rselect" && q.kind !== "prompt");
+      const r = typed ? (typeInto(q.el, value) ? { ok: true, chosen: value } : { ok: false }) : await W.set(q, [value], q.cls || {}, {});
+      if (!r.ok) continue;
+      const source = it.status === "filled" && it.source ? it.source : "ai";
+      const now = W.get(q) || r.chosen;
+      filledByUs.set(q.el, { value: now, source });
+      mark(q, "review");
+      Object.assign(it, { status: "filled", value: now, source, why: "" });
+    }
+  }
+
+  /** A text field's character limit: its maxlength, or one its question states ("500 characters max"). */
+  function maxChars(q) {
+    if (!q || !q.el || !(q.kind === "textarea" || AI_TEXT.has(q.kind))) return 0;
+    if (q.el.maxLength > 0) return q.el.maxLength;
+    const t = (q.container ? q.container.textContent : q.label || "") || "";
+    const m = t.match(/(?:max(?:imum)?|up to|limit(?:ed)? to|no more than|at most|under)\s*(?:of\s*)?(\d[\d,]*)\s*(?:characters|chars)\b/i)
+      || t.match(/(\d[\d,]*)\s*(?:characters|chars)\s*(?:max(?:imum)?|or (?:less|fewer)|limit)\b/i);
+    return m ? Number(m[1].replace(/,/g, "")) || 0 : 0;
+  }
+
+  /* What goes in a report. */
+
+  // Where a filled value came from, in the app's words.
+  const SOURCE = { profile: "kit", std: "std", eeo: "eeo", remembered: "saved", resume: "resume", tailored: "resume", draft: "ai", attest: "attest" };
+  function sourceOf(it) {
+    if (it.status === "had") return "page";   // already there: put in by the site or the user, not by Onward
+    if (it.status !== "filled") return null;
+    if (it.source === "ai") return it.prepared ? "prepared" : "ai";
+    if (it.history && it.kind !== "file") return it.source === "profile" ? "kit" : "history";
+    return SOURCE[it.source] || it.source || null;
+  }
+
+  const REQUIRED_MARK = ".required, .asterisk, abbr[title='required'], [class*='_required'], [class*='is-required'], [class*='required-mark']";
+  /** Whether the form marks a question required: the attribute, aria-required, or an asterisk by its label. */
+  function isRequired(q) {
+    if (!q || !q.el) return false;
+    const controls = q.controls && q.controls.length ? q.controls : [q.el];
+    if (controls.some((c) => c.required || c.getAttribute("aria-required") === "true")) return true;
+    if (q.el.getAttribute("aria-required") === "true") return true;
+    const box = q.container || q.box;
+    if (box) {
+      if (box.querySelector("[required], [aria-required='true']")) return true;
+      for (const l of box.querySelectorAll("label, legend, [id$='-label'], .label, .application-label, .ashby-application-form-question-title")) {
+        if (l.closest("[data-jr-ignore]")) continue;
+        if (l.matches(REQUIRED_MARK) || l.querySelector(REQUIRED_MARK) || /\*\s*$/.test(l.textContent || "")) return true;
+      }
+    }
+    const own = q.el.labels && q.el.labels[0];
+    return !!(own && (own.querySelector(REQUIRED_MARK) || /\*\s*$/.test(own.textContent || "")));
+  }
+
+  function itemsReport(items) {
+    const fields = [], needs = [];
+    for (const it of items) {
+      const label = String(it.label || "");
+      // Rows the resume has and the form lacks come without a field of their own (no kind).
+      const required = it.kind ? isRequired(it.q) : false;
+      const f = { label, kind: it.kind || "", required,
+        value: it.status === "needs" ? "" : String(it.value == null ? "" : it.value), source: sourceOf(it), status: it.status };
+      const max = it.kind ? maxChars(it.q) : 0;
+      if (max) f.max_chars = max;
+      fields.push(f);
+      if (it.status === "needs") needs.push({ label, why: String(it.why || ""), required });
+    }
+    return { fields, needs };
+  }
+
+  function stepName() {
+    const t = document.querySelector("[data-automation-id='applyFlowPage'] h2, [data-automation-id='pageHeaderText'], [data-automation-id='progressBarActiveStep']");
+    return (t && textOf(t)) || "Application";
+  }
+
+  const CAPTCHA_SRC = /recaptcha|hcaptcha|challenges\.cloudflare\.com|turnstile|arkoselabs|funcaptcha|captcha/i;
+  const HUMAN_TEXT = /verify (that )?you('re| are) (a )?human|are you a robot|i'?m not a robot|confirm you('re| are) (a )?human|complete the security check|checking (if|that) (the site connection is secure|you are human)/i;
+  /**
+   * A CAPTCHA or bot check the user has to answer: a reCAPTCHA, hCaptcha or Turnstile challenge
+   * shown on the page, or a "verify you are human" message. The invisible score-only reCAPTCHA
+   * many forms load (no challenge shown) doesn't count, or every such form would stop.
+   */
+  function captchaShown(doc) {
+    for (const f of doc.querySelectorAll("iframe")) {
+      const src = f.getAttribute("src") || "";
+      if (!CAPTCHA_SRC.test(src) && !/captcha|challenge|turnstile|verify you are human/i.test(f.title || "")) continue;
+      if (/[?&]size=invisible\b/.test(src) || f.closest(".grecaptcha-badge")) continue;
+      const r = f.getBoundingClientRect();
+      if (visible(f) && r.width >= 30 && r.height >= 30) return true;
+    }
+    for (const n of doc.querySelectorAll(".g-recaptcha, .h-captcha, .cf-turnstile, #challenge-form, #cf-challenge-running, #challenge-stage")) {
+      if (n.tagName === "BUTTON" || n.tagName === "INPUT" || n.getAttribute("data-size") === "invisible") continue;
+      const r = n.getBoundingClientRect();
+      if (visible(n) && r.width >= 30 && r.height >= 30) return true;
+    }
+    for (const n of doc.querySelectorAll("h1, h2, h3, h4, p, label, [role='alert'], [role='dialog'], [role='status']")) {
+      if (n.closest("#onward-autofill")) continue;
+      const t = n.textContent || "";
+      if (t.length <= 300 && HUMAN_TEXT.test(t) && visible(n)) return true;
+    }
+    return false;
+  }
+
+  const ERROR_SPOTS = "[role='alert'], [data-automation-id='errorMessage'], [data-automation-id='errorBanner'], [data-automation-id='inputError'], " +
+    ".error-message, .field-error, .error, .invalid-feedback, .helper-text--error, [class*='error-message'], [class*='errorMessage'], [class*='_error_']";
+  /** What the page says is wrong: fields marked invalid and visible error messages. */
+  function pageErrors(doc) {
+    const out = [];
+    const add = (t) => {
+      t = String(t || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      if (t && !out.includes(t)) out.push(t);
+    };
+    for (const el of doc.querySelectorAll("[aria-invalid='true']")) {
+      if (el.closest("#onward-autofill, [data-jr-ignore]") || !(visible(el) || visible(el.parentElement))) continue;
+      const ids = (el.getAttribute("aria-errormessage") || el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      const msg = ids.map((id) => doc.getElementById(id)).filter((n) => n && visible(n)).map(textOf).join(" ");
+      add(`${labelFor(el) || el.getAttribute("aria-label") || el.name || "A field"}: ${msg || "marked as not valid"}`);
+    }
+    for (const n of doc.querySelectorAll(ERROR_SPOTS)) {
+      if (n.closest("#onward-autofill, [data-jr-ignore]") || !visible(n)) continue;
+      const t = textOf(n);
+      if (!t || t.length > 400 || CONFIRM_TEXT.test(t)) continue;
+      add(t);
+    }
+    return out.slice(0, 20);
+  }
+
+  function errorsLine(errs = pageErrors(document)) {
+    return errs.length ? " " + errs.join("; ") : "";
+  }
 
   JR.main = { fill, snapshot, summary };
 })(globalThis);
