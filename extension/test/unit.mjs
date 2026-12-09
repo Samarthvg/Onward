@@ -55,6 +55,10 @@ is("Do you now or in the future require immigration support or visa sponsorship 
 is("Do you now, or in the future require sponsorship?", "radio", { cat: "std", key: "sponsorAny" });
 is("Will you now or in the future require sponsorship for employment visa status in the United States?", "yesno", { cat: "std", key: "sponsorAny" });
 is("Will you require visa sponsorship to start working?", "select", { cat: "std", key: "sponsorNow" });
+// Snowflake's wording: "immigration" doesn't make an authorization question about sponsorship.
+is("For Snowflake to anticipate possible immigration timelines and obligations, could you confirm you are currently authorized to work in the country to which you are applying?",
+  "rselect", { cat: "std", key: "workAuth" });
+is("Are you authorized to work in the US, or will you need visa sponsorship?", "select", { cat: "std", key: "sponsorAny" });
 is("Will you in the future require sponsorship?", "select", { cat: "std", key: "sponsorFuture" });
 is("Do you have the unrestricted right to work in the United States?", "radio", { cat: "std", key: "authUnrestricted" });
 is("Are you authorized to work in the US without sponsorship?", "radio", { cat: "std", key: "authUnrestricted" });

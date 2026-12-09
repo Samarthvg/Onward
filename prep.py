@@ -171,6 +171,7 @@ class Preparer:
         # One copy of a sent resume at a time: marking a job applied starts one,
         # and a second call for the same job must find it kept, not race it.
         self.sent_lock = threading.Lock()
+        self.after_step: Callable[[], object] | None = None
         self.dirty = True
         self.corpus_seen: float | None = None
         self.status = ""                      # why the queue is idle, for the dashboard
@@ -705,6 +706,11 @@ class Preparer:
                 break               # new radar data or settings: rescan first
         self._note_cap()
         self.maybe_notify()
+        if self.after_step and not self._stop:
+            try:
+                self.after_step()       # auto-apply reads its next postings (server.py sets it)
+            except Exception:
+                self.log(f"prep: after-step work failed:\n{traceback.format_exc()}")
 
     def _note_cap(self) -> None:
         cap = self.settings()["daily_cap"]

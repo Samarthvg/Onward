@@ -859,6 +859,11 @@ def check_latex(text: str) -> str | None:
     return None
 
 
+# Verbs that claim a lead role ("led to" and "managed to" aren't one).
+LEAD_VERB = re.compile(r"\b(led|lead|leading|owned|spearheaded|headed|directed|architected|oversaw|"
+                       r"managed|mentored|supervised)\b(?!\s+(?:to|by)\b)", re.I)
+
+
 def check_honesty(old: str, new: str, allowed: set[str], vocabulary: set[str], jd: str) -> str | None:
     """Reject an edit that claims something the master resume doesn't back."""
     old_p, new_p = plain(old), plain(new)
@@ -870,6 +875,11 @@ def check_honesty(old: str, new: str, allowed: set[str], vocabulary: set[str], j
     new_nums = set(re.findall(r"\d+(?:\.\d+)?", new_p)) - old_nums
     if new_nums:
         return f"introduces numbers not in your original ({', '.join(sorted(new_nums))})"
+    # Raising the role: "helped build" becomes "led", "contributed to" becomes "owned".
+    lead_old = {m.group(1).lower() for m in LEAD_VERB.finditer(old_p)}
+    raised = [m.group(1) for m in LEAD_VERB.finditer(new_p) if m.group(1).lower() not in lead_old]
+    if raised and not lead_old:
+        return f"says you {raised[0].lower()} the work, which your original doesn't"
     jd_words = words(jd)
     # A skill the entry is known to have ("LLMs" for a RAG chatbot on the
     # OpenAI API, "REST APIs" for one that built REST endpoints) may be named

@@ -169,6 +169,18 @@
 
   /* The Apply queue's lists. */
   .picks { display: grid; gap: 10px; }
+  .auto { display: grid; gap: 10px; margin-bottom: 18px; }
+  .auto-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .auto-run { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 13px; }
+  .auto-run .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .auto-run p { margin: 0; }
+  .auto-run .warnline { color: var(--warn); }
+  .auto-run.skipped, .auto-run.timeout { opacity: .75; }
+  .auto-run > .btn { justify-self: start; }
+  .auto-answers { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 0; }
+  .auto-answers dt { color: var(--muted); }
+  .auto-answers dd { margin: 0; white-space: pre-line; }
+  @media (max-width: 640px) { .auto-answers { grid-template-columns: minmax(0, 1fr); } .auto-answers dd { margin-bottom: 6px; } }
   .picks-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
   .picks-head > div { margin-right: auto; flex: 1 1 260px; min-width: 0; }
   .picks-head > label, .picks-head > select { flex: none; }
@@ -703,6 +715,15 @@
   </section>
   <section class="qhead" id="qhead" aria-label="Queue"></section>
   <section id="queueView" hidden>
+    <section class="auto" id="autoBox" aria-labelledby="autoTitle" hidden>
+      <div class="picks-head">
+        <div>
+          <h2 id="autoTitle">Auto-apply</h2>
+          <p class="status" id="autoSub"></p>
+        </div>
+      </div>
+      <ul class="auto-runs" id="autoRuns" aria-label="What auto-apply did"></ul>
+    </section>
     <section class="picks" id="picksBox" aria-labelledby="picksTitle">
       <div class="picks-head">
         <div>
@@ -3250,6 +3271,7 @@ function postMarks(marks) {
 async function loadQueue() {
   if (!HELPER) return;
   try { queue.data = await api("/api/queue"); } catch { queue.data = null; }
+  try { queue.auto = await api("/api/autoapply/activity"); } catch { queue.auto = null; }
   const d = queue.data;
   if (d) {
     // Applied through the extension: mark it here too.
@@ -3337,7 +3359,42 @@ function masterWhy(reason) {
   return /every keyword/.test(r) ? "fits as is" : cov ? `covers ${cov[1]}% already` : /reorder|backs/.test(r) ? "nothing to add" : "fits";
 }
 
+// What auto-apply did in the last week: each application with every answer
+// it sent (or would have, in a dry run), and why any were left for the user.
+const AUTO_STATE = {
+  open: "Filling now", running: "Filling now", stopped: "Dry run: ready to submit", submitted: "Submitted",
+  confirmed: "Submitted", unconfirmed: "Submitted, not confirmed", held: "Left for you", skipped: "Skipped",
+  error: "Stopped with an error", timeout: "Stopped",
+};
+
+function renderAuto() {
+  const a = queue.auto, box = $("autoBox");
+  if (!box) return;
+  box.hidden = !a || (!a.enabled && !(a.runs || []).length);
+  if (box.hidden) return;
+  $("autoSub").textContent = (a.enabled ? (a.live ? "Live" : "Dry run, nothing is submitted") : "Off")
+    + ` · ${a.today} of ${a.daily_cap} today`;
+  const runs = a.runs || [];
+  $("autoRuns").replaceChildren(...(runs.length ? runs.map((r) => {
+    const answers = (r.answers || []).filter((x) => x.answer);
+    const finish = ["held", "unconfirmed", "stopped"].includes(r.state);
+    return el("li", { class: "auto-run " + r.state },
+      el("div", { class: "row" },
+        el("b", { text: r.company }), el("span", { text: r.title }),
+        el("span", { class: "spacer", style: "flex:1" }),
+        el("span", { class: "badge", text: AUTO_STATE[r.state] || r.state }), el("span", { class: "note", text: fmt(r.started) })),
+      ...(r.reasons || []).map((t) => el("p", { class: r.state === "held" || r.state === "unconfirmed" ? "warnline" : "note", text: t })),
+      answers.length ? el("details", {}, el("summary", { text: `Answers (${answers.length})` }),
+        el("dl", { class: "auto-answers" }, ...answers.flatMap((x) => [el("dt", { text: x.label }),
+          el("dd", {}, x.answer, x.rewritten ? el("span", { class: "note", text: " · rewritten by the checks" }) : null,
+            ...(x.problems || []).map((p) => el("span", { class: "warnline", text: " · " + p })))]))) : null,
+      finish && r.apply_url ? el("a", { class: "btn", href: r.apply_url, target: "_blank", rel: "noopener",
+        text: r.state === "stopped" ? "Open and submit it yourself ↗" : "Finish it yourself ↗" }) : null);
+  }) : [el("li", { class: "empty", text: "Nothing yet. Auto-apply takes ready jobs from this queue, one at a time." })]));
+}
+
 function renderQueue() {
+  renderAuto();
   const d = queue.data;
   const ready = d ? d.items.filter((i) => i.state === "ready").length : 0;
   $("qcount").hidden = !ready;
@@ -3411,7 +3468,10 @@ function openPrefs() {
       loadQueue();
     } catch (e) { fail(e); }
   } });
-  $("prefsBody").replaceChildren(el("p", { text: "The helper prepares jobs in the background, one at a time. It never applies: you open each job, check what was filled, and press Submit yourself." }),
+  const auto = queue.auto && queue.auto.enabled;
+  $("prefsBody").replaceChildren(el("p", { text: "The helper prepares jobs in the background, one at a time. " + (auto
+    ? "Auto-apply is on, so it also applies to them (Settings, Auto-apply)."
+    : "It doesn't apply: you open each job, check what was filled, and press Submit yourself, unless you turn on Auto-apply in Settings.") }),
     el("p", { class: "note", text: "Which jobs come in follows your roles (titles, level, where, work authorization), and they're tailored with “Tailor with” under Settings." }),
     grid, el("div", {}, save));
   openDialog($("prefsDlg"));
@@ -3837,7 +3897,7 @@ function renderSettings() {
       el("label", { class: "toggle", for: "advToggle" }, adv, "Show advanced settings")),
     d.warnings.length ? el("div", { class: "errbox", role: "status" }, "Some saved settings were invalid and fell back to their defaults: ",
       el("ul", { style: "margin:6px 0 0;padding-left:18px" }, ...d.warnings.slice(0, 8).map((w) => el("li", { text: humanError(w) })))) : null,
-    rolesCard(), companiesCard(), factSheetCard(), tailoringCard(), aiCard(), voiceCard(), appCard(),
+    rolesCard(), companiesCard(), factSheetCard(), tailoringCard(), autoApplyCard(), aiCard(), voiceCard(), appCard(),
     advanced() ? scoringCard() : null, advanced() ? radarCard() : null, advanced() ? storageCard() : null,
     el("p", { class: "note", text: `Saved on this computer in ${d.file}. Nothing here leaves it.` })));
 }
@@ -4333,6 +4393,50 @@ function tailoringCard() {
       ...(adv ? { target_pages: +pages.value } : {}),
     } }, "the tailoring settings").then((data) => { SETTINGS.tailoring.backend = backend.value; SETTINGS.tailoring.check_claims = claims.checked; store.del("backend"); return data; }),
       "Saved the tailoring settings.", "the tailoring settings"));
+}
+
+// Auto-apply (autoapply.py): Onward opens prepared applications in the
+// browser with the extension, answers what the extension can't, checks every
+// answer, and submits. Off until turned on; a dry run until switched to live.
+function autoApplyCard() {
+  const a = cfg.data.settings.autoapply, feat = (cfg.data.features || {}).auto_apply || { allowed: true };
+  const on = el("input", { type: "checkbox" });
+  on.checked = a.enabled;
+  const mode = select([["dry", "Dry run: fill everything, stop before Submit"], ["live", "Live: submit when every check passes"]],
+    a.live ? "live" : "dry");
+  const cap = number(a.daily_cap, 1, 100, 1);
+  const gap = number(a.company_gap_days, 0, 365, 1);
+  const score = number(a.min_score, 0, 100, 1);
+  const box = (v) => { const i = el("input", { type: "checkbox" }); i.checked = !!v; return i; };
+  const fit = box(a.fit_check), accounts = box(a.accounts), attest = box(a.attest);
+  if (!feat.allowed) {
+    return el("section", { class: "card", "aria-labelledby": "autoH" },
+      el("h3", { id: "autoH", text: "Auto-apply" }),
+      el("p", { text: "Auto-apply is part of Onward Pro." }));
+  }
+  const claimsOff = !cfg.data.settings.tailoring.check_claims;
+  return el("section", { class: "card", "aria-labelledby": "autoH" },
+    el("h3", { id: "autoH", text: "Auto-apply" }),
+    el("p", { text: "Onward opens the jobs in your Apply queue in Firefox, fills them with the Autofill extension, writes answers to the questions it can't fill, checks every answer, and submits. "
+      + "Anything it can't do with confidence waits for you: a CAPTCHA, a question only you can answer, an answer that fails a check." }),
+    el("p", { class: "note", text: "Firefox with Onward Autofill has to stay open. Every application, with each answer sent, is listed in the Apply queue." }),
+    claimsOff ? el("p", { class: "warnline", style: "color:var(--warn)", text: "Turn on “Block edits my resume doesn't back” under resume tailoring first: auto-apply needs it." }) : null,
+    el("div", { class: "fields" },
+      el("div", { class: "field wide" }, el("label", { class: "toggle" }, on, "Apply for me")),
+      field("Mode", mode, "Start with a dry run and read what it would send in the Apply queue before switching to live."),
+      field("Applications a day", cap),
+      field("Days between applications to one company", gap, "0 lets it apply to several jobs at one company the same day."),
+      field("Minimum match", score, "Jobs in the queue below this score are left for you."),
+      el("div", { class: "field wide" }, el("label", { class: "toggle" }, fit, "Read each posting before applying"),
+        el("p", { class: "note", text: "A model reads the posting against your resume and skips jobs that need more experience, a clearance, sponsorship you can't get, or a place you didn't pick." })),
+      el("div", { class: "field wide" }, el("label", { class: "toggle" }, accounts, "Sign in and create job site accounts"),
+        el("p", { class: "note", text: "Uses the email and the account password in the Apply kit. A site that asks you to confirm your email waits for you." })),
+      el("div", { class: "field wide" }, el("label", { class: "toggle" }, attest, "Agree to privacy notices and confirm my answers are true"),
+        el("p", { class: "note", text: "Off: forms with a required consent or a “my answers are true” box wait for you. On: Onward ticks them for you." }))),
+    saveBar("Save auto-apply", () => postSettings({ autoapply: {
+      enabled: on.checked, live: mode.value === "live", daily_cap: +cap.value, company_gap_days: +gap.value,
+      min_score: +score.value, fit_check: fit.checked, accounts: accounts.checked, attest: attest.checked,
+    } }, "the auto-apply settings"), "Saved the auto-apply settings.", "the auto-apply settings"));
 }
 
 // A login's model and thinking effort: ChatGPT's from the models Codex

@@ -334,6 +334,21 @@ QUEUE = Obj({
     "quiet_end": Str("08:00", 5, pattern=TIME),
 })
 
+# Auto-apply (autoapply.py): Onward opens prepared applications in the
+# browser with the extension, answers what the extension can't, and submits
+# when every check passes. Off until the user turns it on; a dry run (all
+# but the final Submit) until they switch on live.
+AUTOAPPLY = Obj({
+    "enabled": Bool(False),
+    "live": Bool(False),
+    "daily_cap": Int(15, 1, 100),               # applications a day
+    "company_gap_days": Int(30, 0, 365),        # one application per company in this many days
+    "min_score": Int(60, 0, 100),               # match score a job needs
+    "fit_check": Bool(True),                    # a model reads the posting against the resume before applying
+    "attest": Bool(False),                      # tick privacy consents and "my answers are true" on the user's behalf
+    "accounts": Bool(True),                     # press Sign in / Create account with the saved account password
+})
+
 SCHEMA = Obj({
     "version": Int(VERSION, 0, 1_000_000),
     # Relative paths are inside the data directory.
@@ -422,6 +437,7 @@ SCHEMA = Obj({
         "banned_phrases": List(Str(max_len=120), list(voice.DEFAULT_BANNED), 300),
     }),
     "queue": QUEUE,
+    "autoapply": AUTOAPPLY,
     "ui": Obj({"advanced": Bool(False)}),
     # The first-run steps in the dashboard. Scheduled fetches wait until
     # they are done or skipped; `step` is where a closed window picks up.

@@ -504,7 +504,9 @@ TONE_RULES = {
 
 VOICE_BODY = """- Lead with something honest and personal from ABOUT THE APPLICANT when it fits the question (an interest, something they care about, how they use the product). Never invent interests, hobbies, feelings or stories that aren't written there.
 - Mention at most one or two things from the resume, and only where they answer the question, described the way you'd tell a friend what you built ("I built a chatbot that remembers past conversations"), not as a resume line full of tool names. Name a tool only if the question or the job really cares about it.
-- Don't restate the company's mission or the posting back to them, and don't explain what their product does."""
+- Don't restate the company's mission or the posting back to them, and don't explain what their product does.
+- Plain words, no buzzwords or corporate filler ("results-driven", "synergy", "proven track record", "spearheaded", "best-in-class", "thought leader"), and don't lift phrases or keyword lists from the posting: a recruiter reads padding as a weaker answer.
+- Name no company except the one this application is for and the applicant's own employers, schools and projects. Never carry over a reason, product or team from another company."""
 
 # The wording the default banned-phrase list is written into the prompt
 # with; an edited list is listed phrase by phrase instead.

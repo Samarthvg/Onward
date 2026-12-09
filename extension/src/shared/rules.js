@@ -183,6 +183,13 @@
     if (!yesNoStyle(t) && /(visa|immigration|citizenship|work authori[sz]ation|work permit) (status|type)|current (visa|immigration)|type of (visa|work authori)|which visa|what visa/.test(t)) {
       return { cat: "std", key: "workAuthText", mode: "text" };
     }
+    // "To anticipate immigration timelines, confirm you are authorized to work…" asks about
+    // authorization, not sponsorship: the word "immigration" alone doesn't make it a sponsorship question.
+    const AUTH = /authori[sz]ed to work|authori[sz]ation to work|eligible to work|eligibility to work|legally (able|allowed|permitted|eligible|authori[sz]ed) to|right to work|legally work|work legally|employment eligibility/;
+    if (AUTH.test(t) && !/sponsor|\bvisa\b|h ?1 ?b/.test(t)) {
+      if (asWords) return { cat: "std", key: "workAuthText", mode: "text" };
+      return { cat: "std", key: "workAuth", mode: "yesno" };
+    }
     if (/sponsor|\bvisa\b|immigration|h ?1 ?b/.test(t)) {
       if (asWords) return { cat: "std", key: "sponsorshipText", mode: "text" };
       const future = /future|later|at any (point|time)|eventually|going forward|ever\b/.test(t);

@@ -634,9 +634,11 @@ class HumanVoiceTests(unittest.TestCase):
         self.assertEqual(rt.match_ending("Built APIs", "Built billing APIs"), "Built billing APIs")
 
     def machine_written(self):
-        text = r"Spearheaded billing APIs in \textbf{Python} and FastAPI on AWS."
+        # A style tell that claims no lead role ("Spearheaded" would also
+        # be rejected for raising the role, before style comes into it).
+        text = r"Orchestrated billing APIs in \textbf{Python} and FastAPI on AWS."
         _, changes, state = rt.plan_edits(self.res, {"bullet_rewrites": [{"id": "B1", "text": text}]}, JD)
-        self.assertEqual(state["style"], {"B1": ['"Spearheaded"']})
+        self.assertEqual(state["style"], {"B1": ['"Orchestrated"']})
         return changes, state
 
     def test_polish_fixes_a_machine_written_bullet(self):
@@ -644,7 +646,7 @@ class HumanVoiceTests(unittest.TestCase):
         fix = {"bullets": [{"id": "B1", "text": r"Wrote billing APIs in \textbf{Python} and FastAPI on AWS."}]}
         with mock.patch.object(tailor, "ask", return_value=(fix, "m", 0.01)) as ask:
             self.assertEqual(tailor.polish(self.res, state, changes, "openai-api", JD), 0.01)
-        self.assertIn("PROBLEMS: \"Spearheaded\"", ask.call_args.args[2])
+        self.assertIn("PROBLEMS: \"Orchestrated\"", ask.call_args.args[2])
         self.assertEqual(state["rewrites"]["B1"], fix["bullets"][0]["text"])
         self.assertEqual((changes[0].status, changes[0].after),
                          ("applied", "Wrote billing APIs in Python and FastAPI on AWS."))

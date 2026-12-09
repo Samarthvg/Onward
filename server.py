@@ -32,9 +32,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import ai
+import answer_check
+import autoapply
 import appinfo
 import ats
 import config
+import entitlements
 import filters
 import kit
 import prep
@@ -99,7 +102,7 @@ def log(msg: str) -> None:
 
 def db() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH, timeout=30)
-    conn.executescript(HISTORY_SCHEMA + prep.SCHEMA + undo.SCHEMA)
+    conn.executescript(HISTORY_SCHEMA + prep.SCHEMA + undo.SCHEMA + autoapply.SCHEMA)
     prep.migrate(conn)
     return conn
 
@@ -107,6 +110,42 @@ def db() -> sqlite3.Connection:
 PREP = prep.Preparer(db, RESUME_DIR, OUT_DIR, log, store=STORE)
 # What the extension attaches without a tailored version, for the copy kept of each application's resume.
 PREP.master_pdf = lambda path: master_pdf(path)
+
+
+def answer_context(key: str, job: dict) -> answer_check.Context:
+    """What auto-apply checks a job's answers against: the applicant's own
+    record (the resume with its fact sheet, About me, the Apply kit), the
+    posting, and every other company they've applied to, queued or saved
+    answers for."""
+    master = PREP.master_for(job_roles(key))
+    tex = facts.source(master) if master.exists() else ""
+    about = tailor.about_path()
+    profile = kit.value("profile")
+    record = [rt.plain(tex), about.read_text(encoding="utf-8") if about.exists() else "",
+              " ".join(str(v) for v in profile.values() if isinstance(v, (str, int, float)))]
+    try:
+        skills = rt.parse(tex).inventory if tex else set()
+    except ValueError:
+        skills = rt.find_skills(rt.plain(tex))
+    skills |= set(PREP.confirmed_skills())
+    row = job_row(key) or {}
+    conn = db()
+    try:
+        others = [r[0] for r in conn.execute(
+            "SELECT DISTINCT j.company FROM prep p JOIN jobs j ON j.key = p.job_key WHERE p.job_key != ?", (key,))]
+        others += [r[0] for r in conn.execute("SELECT DISTINCT company FROM autoapply_runs WHERE job_key != ?", (key,))]
+    finally:
+        conn.close()
+    company = job.get("company") or row.get("company") or ""
+    return autoapply.context(company, job.get("title") or row.get("title") or "", row.get("description") or "",
+                             record, skills, others + autoapply.saved_answer_companies(),
+                             tuple(tailor.voice_settings()["banned_phrases"]))
+
+
+AUTO = autoapply.AutoApply(db, STORE, PREP, answer_context, lambda *a, **k: tailor.ask(*a, **k),
+                           lambda: STORE.section("tailoring")["draft_backend"], log,
+                           has_password=lambda: ai.key_status(ACCOUNT_SECRET)["saved"])
+PREP.after_step = AUTO.fit_check
 # Runs radar.py. Run now works everywhere; timed runs only in the app (app.py).
 SCHEDULER = scheduler.Scheduler(STORE, log, automatic=False)
 # Set by app.py: {"autostart": bool, "update": {...} or None, "port_conflict": str}
@@ -242,6 +281,8 @@ def settings_payload() -> dict:
         "resumes": {r["id"]: master_meta(r["id"]) for r in s["roles"]},
         "render": RENDER,
         "ai": ai_payload(),
+        # Paid features (entitlements.py): which this copy may use.
+        "features": entitlements.payload(),
     }
 
 
@@ -1247,6 +1288,18 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(HTTPStatus.FORBIDDEN, "Only the Onward extension can ask for this")
             return self._resume_entries((q.get("url") or [""])[0][:2000])
 
+        if path == "/api/autoapply/next":
+            # Auto-apply: the next application the extension opens (autoapply.py).
+            if not self._origin_ok(allow_extension=True):
+                return self._err(HTTPStatus.FORBIDDEN, "Only the Onward extension can ask for this")
+            return self._json(200, AUTO.next_run())
+
+        if path == "/api/autoapply/activity":
+            # The dashboard's list of what auto-apply did, with every answer it sent.
+            raw = (q.get("days") or ["7"])[0]
+            days = min(max(int(raw), 1), 60) if raw.isdigit() else 7
+            return self._json(200, AUTO.activity(days))
+
         if path == "/api/apply/next":
             # "Next job" in the autofill panel: after the job whose form this tab shows.
             if not self._origin_ok(allow_extension=True):
@@ -1329,7 +1382,8 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._refuse("Bad host")
         path = urlparse(self.path).path
-        if not self._origin_ok(allow_extension=path in ("/api/draft", "/api/answers", "/api/applied", "/api/state")):
+        if not self._origin_ok(allow_extension=path in ("/api/draft", "/api/answers", "/api/applied", "/api/state",
+                                                        "/api/autoapply/report", "/api/autoapply/result")):
             return self._refuse("Requests must come from the dashboard")
         data = self._body()
         if data is None:
@@ -1353,6 +1407,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._draft(data)
         if path == "/api/answers":
             return self._answers(data)
+        if path == "/api/autoapply/report":
+            # A page the extension filled for an auto-apply run: what to do next.
+            run_id = str(data.get("run_id", ""))[:40]
+            if not run_id:
+                return self._err(HTTPStatus.BAD_REQUEST, "Expected run_id")
+            try:
+                return self._json(200, AUTO.report(run_id, data))
+            except Exception as e:      # a page Onward can't read is the user's to finish, never a dropped request
+                log(f"autoapply report {run_id} failed:\n{traceback.format_exc()}")
+                return self._json(200, {"action": "hold", "reasons": [f"Onward couldn't read this page ({type(e).__name__})"]})
+        if path == "/api/autoapply/result":
+            ok = AUTO.result(str(data.get("run_id", ""))[:40], str(data.get("outcome", ""))[:20],
+                             str(data.get("detail", ""))[:500])
+            return self._json(200 if ok else 404, {"ok": ok})
         if path == "/api/applied":
             return self._applied(data)
 
@@ -1583,6 +1651,12 @@ class Handler(BaseHTTPRequestHandler):
                 tailor.codex_choice(str(chosen.get("model", cur["model"])), str(chosen.get("effort", cur["effort"])))
             except tailor.BackendError as e:
                 return self._json(HTTPStatus.BAD_REQUEST, {"error": str(e), "errors": [str(e)]})
+        # Auto-apply runs only with the claim checks on, and only on a plan that has it.
+        if {"autoapply", "tailoring"} & set(patch):
+            merged = config.merge(STORE.load(), patch)
+            why = autoapply.can_enable(merged) if merged["autoapply"]["enabled"] else None
+            if why:
+                return self._json(HTTPStatus.BAD_REQUEST, {"error": why, "errors": [why]})
         try:
             uid = save_settings(patch, str(data.get("label") or "the settings change")[:80])
         except config.SettingsError as e:
