@@ -4,14 +4,10 @@
 // harness aborts any request that looks like a submission. No resume is
 // seeded, so no file is sent to an ATS's resume parser.
 import { launch, seed, runFill, expect, results, fixtureHistory } from "./harness.mjs";
+import { livePages, openPosting } from "./live-boards.mjs";
 
-const PAGES = [
-  ["palantir", "https://jobs.lever.co/palantir/e1a6c138-98bf-45e2-97f7-2c70371cc38a/apply", { "input[name=name]": "Testy McTestface" }],
-  ["greenhouse", "https://job-boards.greenhouse.io/chime/jobs/8875663002", { "#first_name": "Testy", "#last_name": "McTestface", "#email": "testy.mctestface@example.com", "#phone": "555-0100" }],
-  ["greenhouse embed", "https://job-boards.greenhouse.io/embed/job_app?for=robinhood&token=8008723", { "#first_name": "Testy", "#email": "testy.mctestface@example.com" }],
-  ["lever", "https://jobs.lever.co/veeva/8e4b8273-783e-420a-8f93-af521a341d1e/apply", { "input[name=name]": "Testy McTestface", "input[name=email]": "testy.mctestface@example.com", "input[name='urls[LinkedIn]']": "https://www.linkedin.com/in/testy-mctestface-example" }],
-  ["ashby", "https://jobs.ashbyhq.com/netic/e645059a-a2e8-4cfd-84e8-085d92da6e62/application", { "#_systemfield_name": "Testy McTestface", "#_systemfield_email": "testy.mctestface@example.com" }],
-];
+// Open postings picked today from the boards in fixtures/live-boards.json.
+const PAGES = livePages();
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 
@@ -35,8 +31,16 @@ await env.ctx.route(/^https:\/\//, (route) => {
   return route.continue();
 });
 
-for (const [name, url, want] of PAGES) {
+for (const entry of PAGES) {
+  const { name, want } = entry;
   if (only && !name.includes(only)) continue;
+  let url;
+  try {
+    ({ url } = await openPosting(entry));
+  } catch (e) {
+    expect(name, false, e.message);
+    continue;
+  }
   // --ai: also answer the leftover questions through the helper (your ChatGPT login).
   const ai = process.argv.includes("--ai");
   await seed(env, ai ? { resume: null, settings: { autoRun: false, remember: true, fillRemembered: true, helper: true, aiFill: true } } : { resume: null });

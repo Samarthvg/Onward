@@ -1,0 +1,16 @@
+{
+  "about": "Live read-only checks (live-check.mjs, firefox_mocks.py --live). Each entry names job boards, tried in order; an open posting is picked from the first board that has one, an engineering role when there is one. 'want' is what the fake profile should put in each field. 'firefox': false keeps an entry to the Chromium run.",
+  "pages": [
+    { "name": "greenhouse", "ats": "greenhouse", "boards": ["chime", "robinhood", "airbnb"],
+      "want": { "#first_name": "Testy", "#last_name": "McTestface", "#email": "testy.mctestface@example.com", "#phone": "555-0100" } },
+    { "name": "greenhouse embed", "ats": "greenhouse-embed", "boards": ["robinhood", "chime", "airbnb"], "firefox": false,
+      "want": { "#first_name": "Testy", "#email": "testy.mctestface@example.com" } },
+    { "name": "lever", "ats": "lever", "boards": ["veeva", "palantir", "spotify"],
+      "want": { "input[name=name]": "Testy McTestface", "input[name=email]": "testy.mctestface@example.com",
+        "input[name='urls[LinkedIn]']": "https://www.linkedin.com/in/testy-mctestface-example", "input[name=location]": "Boston, MA, USA" } },
+    { "name": "lever palantir", "ats": "lever", "boards": ["palantir", "spotify", "veeva"], "firefox": false,
+      "want": { "input[name=name]": "Testy McTestface" } },
+    { "name": "ashby", "ats": "ashby", "boards": ["netic", "ramp", "notion"],
+      "want": { "#_systemfield_name": "Testy McTestface", "#_systemfield_email": "testy.mctestface@example.com" } }
+  ]
+}

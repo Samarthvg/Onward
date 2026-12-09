@@ -10,11 +10,13 @@ import base64
 import functools
 import http.server
 import json
+import re
 import shutil
 import sys
 import tempfile
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 from selenium import webdriver
@@ -34,14 +36,48 @@ PROFILE = json.loads((HERE / "fixtures" / "fake-profile.json").read_text(encodin
 RESUME = (HERE / "fixtures" / "fake-resume.pdf").read_bytes()
 RESUME_STATE = f"fake-resume.pdf:{len(RESUME)}"
 
-LIVE = [
-    ("greenhouse", "https://job-boards.greenhouse.io/chime/jobs/8875663002",
-     {"#first_name": "Testy", "#email": "testy.mctestface@example.com", "#phone": "555-0100"}),
-    ("lever", "https://jobs.lever.co/veeva/8e4b8273-783e-420a-8f93-af521a341d1e/apply",
-     {"input[name=name]": "Testy McTestface", "input[name=location]": "Boston, MA, USA"}),
-    ("ashby", "https://jobs.ashbyhq.com/netic/e645059a-a2e8-4cfd-84e8-085d92da6e62/application",
-     {"#_systemfield_name": "Testy McTestface", "#_systemfield_email": "testy.mctestface@example.com"}),
-]
+# Read-only live checks: an open posting picked today from the boards in fixtures/live-boards.json
+# (live-boards.mjs does the same for the Chromium run), so a closed posting never breaks them.
+ENGINEERING = re.compile(r"engineer|developer", re.I)
+BOARD_APIS = {
+    "greenhouse": (lambda b: f"https://boards-api.greenhouse.io/v1/boards/{b}/jobs",
+                   lambda d: [(str(j["id"]), j.get("title") or "") for j in d.get("jobs", [])],
+                   lambda b, i: f"https://job-boards.greenhouse.io/{b}/jobs/{i}"),
+    "greenhouse-embed": (lambda b: f"https://boards-api.greenhouse.io/v1/boards/{b}/jobs",
+                         lambda d: [(str(j["id"]), j.get("title") or "") for j in d.get("jobs", [])],
+                         lambda b, i: f"https://job-boards.greenhouse.io/embed/job_app?for={b}&token={i}"),
+    "lever": (lambda b: f"https://api.lever.co/v0/postings/{b}?mode=json",
+              lambda d: [(j["id"], j.get("text") or "") for j in (d if isinstance(d, list) else [])],
+              lambda b, i: f"https://jobs.lever.co/{b}/{i}/apply"),
+    "ashby": (lambda b: f"https://api.ashbyhq.com/posting-api/job-board/{b}",
+              lambda d: [(j["id"], j.get("title") or "") for j in d.get("jobs", []) if j.get("isListed", True) is not False],
+              lambda b, i: f"https://jobs.ashbyhq.com/{b}/{i}/application"),
+}
+
+
+def open_posting(entry):
+    """The first open posting on the entry's boards, an engineering one when there is one."""
+    api, jobs_of, url_of = BOARD_APIS[entry["ats"]]
+    tried = []
+    for board in entry["boards"]:
+        try:
+            req = urllib.request.Request(api(board), headers={"Accept": "application/json", "User-Agent": "onward-autofill-tests"})
+            with urllib.request.urlopen(req, timeout=30) as res:
+                jobs = [j for j in jobs_of(json.load(res)) if j[0]]
+        except Exception as e:  # a board that moved or is down: try the next one
+            tried.append(f"{board}: {e}")
+            continue
+        if not jobs:
+            tried.append(f"{board}: no open postings")
+            continue
+        job = next((j for j in jobs if ENGINEERING.search(j[1])), jobs[0])
+        return url_of(board, job[0])
+    raise RuntimeError(f"No open posting for {entry['name']} ({'; '.join(tried)})")
+
+
+def live_pages():
+    pages = json.loads((HERE / "fixtures" / "live-boards.json").read_text(encoding="utf-8"))["pages"]
+    return [p for p in pages if p.get("firefox", True)]
 
 failures = 0
 
@@ -180,8 +216,14 @@ def main():
 
         if "--live" in sys.argv:
             # Read-only on real forms: fake details, no resume, never submitted.
-            for name, url, want in LIVE:
-                print("- live", name)
+            for entry in live_pages():
+                name, want = entry["name"], entry["want"]
+                try:
+                    url = open_posting(entry)
+                except RuntimeError as e:
+                    check(name, False, str(e))
+                    continue
+                print("- live", name, url)
                 seed({"resume": None})
                 driver.get(url)
                 text = fill()
@@ -199,7 +241,7 @@ def main():
             "first_name": "Testy", "last_name": "McTestface", "email": "testy.mctestface@example.com", "country": "United States",
             "phone": "555-0100", "location": "Boston, Massachusetts, United States", "resume": RESUME_STATE, "cover_letter": "",
             "question_1": "https://www.linkedin.com/in/testy-mctestface-example", "question_3": "LinkedIn", "question_4": "Yes",
-            "question_5": "Yes", "question_6": None, "school--0": "Northeastern University", "degree--0": "Bachelor's Degree",
+            "question_5": "Yes", "question_6": None, "school--0": "Example State University", "degree--0": "Master's Degree",
             "4024620002": "Decline To Self Identify", "4024625002": ["Decline To Self Identify"], "4024621002": None, "consent": False})
         check("greenhouse: nothing submitted", driver.execute_script("return window.__submitted") == 0)
         check("greenhouse: hybrid question left for the user", "Do you acknowledge" in text)
