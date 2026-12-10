@@ -148,11 +148,15 @@
     return vals.map(textOf).filter(Boolean).join(", ");
   }
 
-  async function chooseFrom(q, values, getList, { search, allowFirst, optSel, wait = 1500 } = {}) {
+  /* pick, when given, chooses from the options' texts before the values are tried
+   * (an option that answers several standard questions at once). */
+  async function chooseFrom(q, values, getList, { search, allowFirst, optSel, wait = 1500, pick } = {}) {
     const ready = () => { const l = getList(); return l && optionNodes(l, optSel).length && !busy(l) ? l : null; };
     let list = await waitFor(ready, wait);
     let opts = optionNodes(list, optSel);
-    let i = pickAny(values, opts.map(textOf));
+    const picked = pick ? pick(opts.map(textOf)) : "";
+    let i = picked ? opts.map(textOf).indexOf(picked) : -1;
+    if (i < 0) i = pickAny(values, opts.map(textOf));
     if (i < 0 && search) {
       typeInto(q.el, search, { blur: false });
       keyChar(q.el, search.slice(-1));
@@ -174,7 +178,8 @@
     const ctl = q.el.closest(".select__control") || (q.container && q.container.querySelector("[class*='control']")) || q.el;
     await openRSelect(q, ctl);
     // A place search's top hit for "Boston, MA" is the right Boston.
-    const r = await chooseFrom(q, values, () => listboxOf(q), { search: searchTerm(values[0]), allowFirst: !!(cls && cls.key === "location" && !cls.transform) });
+    const r = await chooseFrom(q, values, () => listboxOf(q), { search: cls && cls.pick ? "" : searchTerm(values[0]),
+      allowFirst: !!(cls && cls.key === "location" && !cls.transform), pick: cls && cls.pick });
     await sleep(80);
     if (listboxOf(q)) closeMenu(q);
     if (!r.ok) {
@@ -234,10 +239,10 @@
     return t && !PLACEHOLDER.test(t) ? t : "";
   }
 
-  async function setListButton(q, values) {
+  async function setListButton(q, values, cls) {
     clickSeq(q.el);
     const doc = q.el.ownerDocument;
-    const r = await chooseFrom(q, values, () => listboxOf(q) || popupListbox(doc));
+    const r = await chooseFrom(q, values, () => listboxOf(q) || popupListbox(doc), { pick: cls && cls.pick });
     if (!r.ok) { key(doc.activeElement || q.el, "Escape"); return r; }
     await sleep(150);
     return { ok: true, chosen: getListButton(q) || r.chosen };

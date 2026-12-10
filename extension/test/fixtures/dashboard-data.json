@@ -1,0 +1,2590 @@
+{
+ "jobs": [
+  {
+   "key": "mock co|software engineer|boston, ma",
+   "company": "Mock Co",
+   "title": "Software Engineer",
+   "location": "Boston, MA",
+   "remote": 0,
+   "url": "https://jobs.ashbyhq.com/mockco/1000",
+   "source": "ashby",
+   "posted_at": 1796795000.0,
+   "posted_exact": 1,
+   "sponsorship": "unknown",
+   "sponsor_note": "",
+   "no_opt": 0,
+   "min_yoe": null,
+   "entry_hint": 0,
+   "first_seen": 1796795000.0,
+   "apply_url": "https://jobs.ashbyhq.com/mockco/1000/application",
+   "verify_url": "https://api.ashbyhq.com/posting-api/job-board/mockco",
+   "posted_field": "publishedAt",
+   "posted_raw": "2026-12-09T05:00:00+00:00",
+   "skills": {
+    "t": [
+     "Python"
+    ],
+    "r": [
+     "SQL"
+    ],
+    "p": []
+   },
+   "pay_min": 120000.0,
+   "pay_max": 160000.0,
+   "has_jd": true,
+   "program": false,
+   "repost": {
+    "first": 1796795000.0,
+    "times": 1
+   },
+   "fresh": false,
+   "h1b": null,
+   "kw": [
+    [
+     "Python",
+     1,
+     "title"
+    ],
+    [
+     "SQL",
+     0.5,
+     "req"
+    ]
+   ],
+   "degree": null,
+   "roles": [
+    "software"
+   ]
+  },
+  {
+   "key": "example labs|backend engineer i|new york, ny",
+   "company": "Example Labs",
+   "title": "Backend Engineer I",
+   "location": "New York, NY",
+   "remote": 0,
+   "url": "https://jobs.ashbyhq.com/examplelabs/1001",
+   "source": "ashby",
+   "posted_at": 1796791400.0,
+   "posted_exact": 1,
+   "sponsorship": "unknown",
+   "sponsor_note": "",
+   "no_opt": 0,
+   "min_yoe": null,
+   "entry_hint": 0,
+   "first_seen": 1796791400.0,
+   "apply_url": "https://jobs.ashbyhq.com/examplelabs/1001/application",
+   "verify_url": "https://api.ashbyhq.com/posting-api/job-board/examplelabs",
+   "posted_field": "publishedAt",
+   "posted_raw": "2026-12-09T05:00:00+00:00",
+   "skills": {
+    "t": [
+     "Python"
+    ],
+    "r": [
+     "SQL"
+    ],
+    "p": []
+   },
+   "pay_min": 125000.0,
+   "pay_max": 165000.0,
+   "has_jd": true,
+   "program": false,
+   "repost": {
+    "first": 1796791400.0,
+    "times": 1
+   },
+   "fresh": false,
+   "h1b": null,
+   "kw": [
+    [
+     "Python",
+     1,
+     "title"
+    ],
+    [
+     "SQL",
+     0.5,
+     "req"
+    ]
+   ],
+   "degree": null,
+   "roles": [
+    "software"
+   ]
+  },
+  {
+   "key": "sample systems|full stack engineer|remote",
+   "company": "Sample Systems",
+   "title": "Full Stack Engineer",
+   "location": "Remote",
+   "remote": 1,
+   "url": "https://jobs.ashbyhq.com/samplesystems/1002",
+   "source": "ashby",
+   "posted_at": 1796787800.0,
+   "posted_exact": 1,
+   "sponsorship": "unknown",
+   "sponsor_note": "",
+   "no_opt": 0,
+   "min_yoe": null,
+   "entry_hint": 0,
+   "first_seen": 1796787800.0,
+   "apply_url": "https://jobs.ashbyhq.com/samplesystems/1002/application",
+   "verify_url": "https://api.ashbyhq.com/posting-api/job-board/samplesystems",
+   "posted_field": "publishedAt",
+   "posted_raw": "2026-12-09T05:00:00+00:00",
+   "skills": {
+    "t": [
+     "Python"
+    ],
+    "r": [
+     "SQL"
+    ],
+    "p": []
+   },
+   "pay_min": 130000.0,
+   "pay_max": 170000.0,
+   "has_jd": true,
+   "program": false,
+   "repost": {
+    "first": 1796787800.0,
+    "times": 1
+   },
+   "fresh": false,
+   "h1b": null,
+   "kw": [
+    [
+     "Python",
+     1,
+     "title"
+    ],
+    [
+     "SQL",
+     0.5,
+     "req"
+    ]
+   ],
+   "degree": null,
+   "roles": [
+    "software"
+   ]
+  },
+  {
+   "key": "test works|platform engineer|austin, tx",
+   "company": "Test Works",
+   "title": "Platform Engineer",
+   "location": "Austin, TX",
+   "remote": 0,
+   "url": "https://jobs.ashbyhq.com/testworks/1003",
+   "source": "ashby",
+   "posted_at": 1796784200.0,
+   "posted_exact": 1,
+   "sponsorship": "unknown",
+   "sponsor_note": "",
+   "no_opt": 0,
+   "min_yoe": null,
+   "entry_hint": 0,
+   "first_seen": 1796784200.0,
+   "apply_url": "https://jobs.ashbyhq.com/testworks/1003/application",
+   "verify_url": "https://api.ashbyhq.com/posting-api/job-board/testworks",
+   "posted_field": "publishedAt",
+   "posted_raw": "2026-12-09T05:00:00+00:00",
+   "skills": {
+    "t": [
+     "Python"
+    ],
+    "r": [
+     "SQL"
+    ],
+    "p": []
+   },
+   "pay_min": 135000.0,
+   "pay_max": 175000.0,
+   "has_jd": true,
+   "program": false,
+   "repost": {
+    "first": 1796784200.0,
+    "times": 1
+   },
+   "fresh": false,
+   "h1b": null,
+   "kw": [
+    [
+     "Python",
+     1,
+     "title"
+    ],
+    [
+     "SQL",
+     0.5,
+     "req"
+    ]
+   ],
+   "degree": null,
+   "roles": [
+    "software"
+   ]
+  }
+ ],
+ "meta": {
+  "generated": 1796797716.0,
+  "previous_run": null,
+  "first_run": 1796797711.0,
+  "boards": 4,
+  "failed": 0,
+  "missing": 0,
+  "new": 0,
+  "h1b_years": [
+   2026,
+   2025
+  ],
+  "skills": [
+   {
+    "n": "Python",
+    "re": "python"
+   },
+   {
+    "n": "Java",
+    "re": "java(?!\\s*script)"
+   },
+   {
+    "n": "JavaScript",
+    "re": "javascript|ecmascript|es6"
+   },
+   {
+    "n": "TypeScript",
+    "re": "typescript",
+    "implies": [
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "C++",
+    "re": "c\\+\\+|cpp"
+   },
+   {
+    "n": "C",
+    "re": "C(?=\\s*/\\s*C\\+\\+|,\\s*C\\+\\+| and C\\+\\+| or C\\+\\+)|C programming|ANSI C",
+    "cs": true
+   },
+   {
+    "n": "C#",
+    "re": "c#|csharp"
+   },
+   {
+    "n": "Go",
+    "re": "[Gg]olang|Go(?=\\s*[,/)]|\\s+(?:and|or)\\s+[A-Z]|\\s+(?:programming|language|services|microservices|backend))|(?<=, )Go(?![a-z])|(?<=and )Go(?![a-z])|(?<=or )Go(?![a-z])",
+    "cs": true
+   },
+   {
+    "n": "Rust",
+    "re": "Rust",
+    "cs": true
+   },
+   {
+    "n": "Kotlin",
+    "re": "kotlin"
+   },
+   {
+    "n": "Swift",
+    "re": "Swift(?:UI)?",
+    "cs": true
+   },
+   {
+    "n": "Scala",
+    "re": "scala"
+   },
+   {
+    "n": "Ruby",
+    "re": "Ruby(?: on Rails)?|Rails",
+    "cs": true
+   },
+   {
+    "n": "PHP",
+    "re": "php|laravel"
+   },
+   {
+    "n": "SQL",
+    "re": "sql|t-sql|pl/sql"
+   },
+   {
+    "n": "JSON",
+    "re": "JSON",
+    "cs": true
+   },
+   {
+    "n": "Bash",
+    "re": "bash|shell scripting|unix shell",
+    "implies": [
+     "Linux"
+    ]
+   },
+   {
+    "n": "R",
+    "re": "R(?=\\s*[,/)]|\\s+(?:and|or)\\s+(?:Python|SQL))|R programming|RStudio",
+    "cs": true
+   },
+   {
+    "n": "MATLAB",
+    "re": "matlab"
+   },
+   {
+    "n": "Elixir",
+    "re": "elixir|erlang"
+   },
+   {
+    "n": "Haskell",
+    "re": "haskell|ocaml|f#"
+   },
+   {
+    "n": "Solidity",
+    "re": "solidity"
+   },
+   {
+    "n": "React",
+    "re": "React(?:\\.js|JS)?(?! Native)|react\\.js|reactjs|MERN",
+    "cs": true,
+    "implies": [
+     "Frontend",
+     "JavaScript",
+     "HTML/CSS"
+    ]
+   },
+   {
+    "n": "React Native",
+    "re": "react native",
+    "implies": [
+     "React",
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "Next.js",
+    "re": "next\\.js|nextjs",
+    "implies": [
+     "Frontend",
+     "React"
+    ]
+   },
+   {
+    "n": "Vue",
+    "re": "vue(?:\\.js|js)?|nuxt|mevn",
+    "implies": [
+     "Frontend",
+     "JavaScript",
+     "HTML/CSS"
+    ]
+   },
+   {
+    "n": "Angular",
+    "re": "angular(?:js)?|mean stack",
+    "implies": [
+     "Frontend",
+     "TypeScript",
+     "HTML/CSS"
+    ]
+   },
+   {
+    "n": "Svelte",
+    "re": "svelte(?:kit)?",
+    "implies": [
+     "Frontend",
+     "JavaScript",
+     "HTML/CSS"
+    ]
+   },
+   {
+    "n": "Redux",
+    "re": "redux",
+    "implies": [
+     "Frontend",
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "HTML/CSS",
+    "re": "html5?|css3?|sass|scss|tailwind(?:css)?",
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Node.js",
+    "re": "node\\.js|nodejs|node(?=\\s*(?:[,/)]|and |or ))|express\\.js|expressjs|nestjs|mern|mean stack|mevn",
+    "implies": [
+     "Backend",
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "GraphQL",
+    "re": "graphql|apollo",
+    "implies": [
+     "Backend"
+    ]
+   },
+   {
+    "n": "REST APIs",
+    "re": "restful|rest (?:apis?|services|endpoints)|openapi|swagger",
+    "implies": [
+     "Backend"
+    ]
+   },
+   {
+    "n": "gRPC",
+    "re": "grpc|protobuf|protocol buffers|thrift",
+    "implies": [
+     "Backend"
+    ]
+   },
+   {
+    "n": "WebSockets",
+    "re": "websockets?|socket\\.io"
+   },
+   {
+    "n": "Webpack/Vite",
+    "re": "webpack|vite|babel|esbuild"
+   },
+   {
+    "n": "Django",
+    "re": "django",
+    "implies": [
+     "Backend",
+     "Python"
+    ]
+   },
+   {
+    "n": "Flask",
+    "re": "flask",
+    "implies": [
+     "Backend",
+     "Python"
+    ]
+   },
+   {
+    "n": "FastAPI",
+    "re": "fastapi",
+    "implies": [
+     "Backend",
+     "Python",
+     "REST APIs"
+    ]
+   },
+   {
+    "n": "Spring Boot",
+    "re": "spring boot|spring framework|spring mvc|spring cloud",
+    "implies": [
+     "Backend",
+     "Java"
+    ]
+   },
+   {
+    "n": "Microservices",
+    "re": "micro-?services?|service-oriented|soa",
+    "implies": [
+     "Backend",
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Distributed Systems",
+    "re": "distributed systems?|distributed computing|raft|paxos"
+   },
+   {
+    "n": "System Design",
+    "re": "system design|systems design|scalab(?:le|ility) (?:systems|architecture)|high availability|fault[- ]toleran(?:t|ce)"
+   },
+   {
+    "n": "Concurrency",
+    "re": "concurren(?:cy|t)|multi-?threading|multithreaded|parallel programming|async(?:hronous)? programming"
+   },
+   {
+    "n": "Caching",
+    "re": "caching|cache|redis|memcached"
+   },
+   {
+    "n": "Message Queues",
+    "re": "kafka|rabbitmq|sqs|pub/?sub|kinesis|message queues?|event[- ]driven|nats|pulsar"
+   },
+   {
+    "n": "Linux",
+    "re": "linux|unix|posix"
+   },
+   {
+    "n": "Networking",
+    "re": "tcp/ip|tcp|udp|http/2|networking|dns|load balanc(?:er|ers|ing)",
+    "area": true
+   },
+   {
+    "n": "Operating Systems",
+    "re": "operating systems?|kernel|os internals",
+    "area": true
+   },
+   {
+    "n": "Data Structures & Algorithms",
+    "re": "data structures|algorithms?|computer science fundamentals|cs fundamentals"
+   },
+   {
+    "n": "OOP",
+    "re": "object[- ]oriented|oop|design patterns"
+   },
+   {
+    "n": "Security",
+    "re": "application security|appsec|security engineering|cryptograph(?:y|ic)|owasp|penetration testing|threat model(?:ing)?|vulnerability (?:research|management|assessment)|secure coding",
+    "area": true
+   },
+   {
+    "n": "Compilers",
+    "re": "compilers?|llvm|mlir"
+   },
+   {
+    "n": "Embedded",
+    "re": "embedded (?:systems|software|c|linux|devices)|firmware|rtos|microcontrollers?",
+    "area": true
+   },
+   {
+    "n": "PostgreSQL",
+    "re": "postgres(?:ql)?",
+    "implies": [
+     "SQL"
+    ]
+   },
+   {
+    "n": "MySQL",
+    "re": "mysql|mariadb",
+    "implies": [
+     "SQL"
+    ]
+   },
+   {
+    "n": "MongoDB",
+    "re": "mongo(?:db)?|mern|mean stack|mevn",
+    "implies": [
+     "NoSQL"
+    ]
+   },
+   {
+    "n": "DynamoDB",
+    "re": "dynamo(?:db)?",
+    "implies": [
+     "NoSQL",
+     "AWS",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Cassandra",
+    "re": "cassandra|scylla",
+    "implies": [
+     "NoSQL",
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Elasticsearch",
+    "re": "elastic ?search|opensearch|lucene|solr",
+    "implies": [
+     "NoSQL"
+    ]
+   },
+   {
+    "n": "NoSQL",
+    "re": "nosql"
+   },
+   {
+    "n": "Data Warehousing",
+    "re": "snowflake|bigquery|redshift|data warehous(?:e|ing)|databricks|delta lake|iceberg",
+    "implies": [
+     "SQL"
+    ],
+    "area": true
+   },
+   {
+    "n": "Spark",
+    "re": "spark|pyspark",
+    "implies": [
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Airflow",
+    "re": "airflow|dagster|prefect",
+    "implies": [
+     "Python",
+     "ETL"
+    ]
+   },
+   {
+    "n": "dbt",
+    "re": "dbt",
+    "implies": [
+     "SQL",
+     "Data Warehousing",
+     "ETL"
+    ]
+   },
+   {
+    "n": "ETL",
+    "re": "etl|elt|data pipelines?",
+    "area": true
+   },
+   {
+    "n": "Hadoop",
+    "re": "hadoop|hive|hdfs|mapreduce",
+    "implies": [
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Flink",
+    "re": "flink|stream processing|apache beam",
+    "implies": [
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Pandas",
+    "re": "pandas|numpy|scipy",
+    "implies": [
+     "Python",
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "AWS",
+    "re": "aws|amazon web services|ec2|s3|lambda|cloudformation|ecs|eks",
+    "implies": [
+     "Cloud"
+    ]
+   },
+   {
+    "n": "GCP",
+    "re": "gcp|google cloud(?: platform)?|gke",
+    "implies": [
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Azure",
+    "re": "azure",
+    "implies": [
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Cloud",
+    "re": "cloud computing|cloud infrastructure|cloud platforms?|cloud[- ]native|cloud services|public cloud",
+    "area": true
+   },
+   {
+    "n": "Docker",
+    "re": "docker|containers?|containerization",
+    "implies": [
+     "DevOps"
+    ]
+   },
+   {
+    "n": "Kubernetes",
+    "re": "kubernetes|k8s|helm",
+    "implies": [
+     "Docker",
+     "DevOps"
+    ]
+   },
+   {
+    "n": "Terraform",
+    "re": "terraform|pulumi|infrastructure as code|iac|cdk",
+    "implies": [
+     "Infrastructure as Code"
+    ]
+   },
+   {
+    "n": "CI/CD",
+    "re": "ci/cd|ci|cd|continuous integration|continuous delivery|continuous deployment|github actions|jenkins|circleci|gitlab ci",
+    "implies": [
+     "DevOps"
+    ]
+   },
+   {
+    "n": "Git",
+    "re": "git|version control"
+   },
+   {
+    "n": "Observability",
+    "re": "observability|prometheus|grafana|datadog|opentelemetry|distributed tracing|splunk|new relic",
+    "area": true
+   },
+   {
+    "n": "Serverless",
+    "re": "serverless|cloud functions",
+    "implies": [
+     "Cloud"
+    ]
+   },
+   {
+    "n": "SRE",
+    "re": "site reliability|sre|on-?call|incident response",
+    "implies": [
+     "DevOps"
+    ],
+    "area": true
+   },
+   {
+    "n": "Testing",
+    "re": "unit test(?:s|ing)?|integration test(?:s|ing)?|test-driven|tdd|pytest|jest|junit|cypress|playwright|selenium|automated testing"
+   },
+   {
+    "n": "Machine Learning",
+    "re": "machine learning|ml|scikit-learn|sklearn|xgboost|regression|random forest",
+    "area": true
+   },
+   {
+    "n": "Deep Learning",
+    "re": "deep learning|neural networks?|lstm|cnns?|rnns?|convolutional",
+    "implies": [
+     "Machine Learning"
+    ],
+    "area": true
+   },
+   {
+    "n": "PyTorch",
+    "re": "pytorch|torch",
+    "implies": [
+     "Deep Learning",
+     "Python"
+    ]
+   },
+   {
+    "n": "TensorFlow",
+    "re": "tensorflow|keras|jax",
+    "implies": [
+     "Deep Learning"
+    ]
+   },
+   {
+    "n": "LLMs",
+    "re": "llms?|large language models?|gpt|generative ai|genai|foundation models?|transformers?|openai(?: api)?|anthropic|claude|hugging ?face|Gemini|Llama ?[0-9]?|Mistral",
+    "area": true
+   },
+   {
+    "n": "RAG",
+    "re": "rag|retrieval[- ]augmented|vector (?:databases?|search|stores?)|embeddings|pinecone|faiss|weaviate",
+    "implies": [
+     "LLMs"
+    ]
+   },
+   {
+    "n": "NLP",
+    "re": "nlp|natural language processing",
+    "implies": [
+     "Machine Learning"
+    ],
+    "area": true
+   },
+   {
+    "n": "Computer Vision",
+    "re": "computer vision|opencv|image processing|object detection",
+    "implies": [
+     "Machine Learning"
+    ],
+    "area": true
+   },
+   {
+    "n": "MLOps",
+    "re": "mlops|model serving|model deployment|mlflow|kubeflow|sagemaker|vertex ai",
+    "implies": [
+     "Machine Learning"
+    ],
+    "area": true
+   },
+   {
+    "n": "Reinforcement Learning",
+    "re": "reinforcement learning|rlhf",
+    "implies": [
+     "Machine Learning"
+    ]
+   },
+   {
+    "n": "CUDA",
+    "re": "cuda|gpu programming|triton"
+   },
+   {
+    "n": "LangChain",
+    "re": "langchain|llamaindex|langgraph",
+    "implies": [
+     "LLMs"
+    ]
+   },
+   {
+    "n": "Data Analysis",
+    "re": "data analysis|statistical analysis|statistics|a/b testing"
+   },
+   {
+    "n": "iOS",
+    "re": "ios|xcode|uikit|objective-c",
+    "area": true
+   },
+   {
+    "n": "Android",
+    "re": "android|jetpack compose",
+    "area": true
+   },
+   {
+    "n": "Flutter",
+    "re": "flutter|dart"
+   },
+   {
+    "n": "Frontend",
+    "re": "front[- ]?end|ui engineering|web applications?",
+    "area": true
+   },
+   {
+    "n": "Backend",
+    "re": "back[- ]?end|server[- ]side|api design|api development|building apis",
+    "area": true
+   },
+   {
+    "n": "Full Stack",
+    "re": "full[- ]?stack",
+    "implies": [
+     "Frontend",
+     "Backend"
+    ]
+   },
+   {
+    "n": "Agile",
+    "re": "agile|scrum|kanban|jira"
+   },
+   {
+    "n": "Blockchain",
+    "re": "blockchain|web3|ethereum|smart contracts?|crypto(?:currency)?",
+    "area": true
+   },
+   {
+    "n": "Game Development",
+    "re": "unity|unreal|game engine|game development",
+    "area": true
+   },
+   {
+    "n": "Robotics",
+    "re": "robotics|motion planning|slam|perception",
+    "area": true
+   },
+   {
+    "n": "Jenkins",
+    "re": "jenkins",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "GitHub Actions",
+    "re": "github actions",
+    "implies": [
+     "CI/CD",
+     "Git"
+    ]
+   },
+   {
+    "n": "GitLab",
+    "re": "gitlab(?: ci)?",
+    "implies": [
+     "CI/CD",
+     "Git"
+    ]
+   },
+   {
+    "n": "CircleCI",
+    "re": "circleci",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "Kafka",
+    "re": "kafka",
+    "implies": [
+     "Message Queues",
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "RabbitMQ",
+    "re": "rabbitmq",
+    "implies": [
+     "Message Queues"
+    ]
+   },
+   {
+    "n": "Redis",
+    "re": "redis",
+    "implies": [
+     "Caching",
+     "NoSQL"
+    ]
+   },
+   {
+    "n": "Oracle DB",
+    "re": "Oracle(?: Database| DB|\\s*/\\s*SQL| PL/SQL)?(?! Cloud| Health)|PL/SQL",
+    "cs": true,
+    "implies": [
+     "SQL"
+    ]
+   },
+   {
+    "n": "SQL Server",
+    "re": "sql server|mssql|t-sql",
+    "implies": [
+     "SQL"
+    ]
+   },
+   {
+    "n": "Snowflake",
+    "re": "snowflake",
+    "implies": [
+     "Data Warehousing",
+     "SQL"
+    ]
+   },
+   {
+    "n": "BigQuery",
+    "re": "bigquery",
+    "implies": [
+     "Data Warehousing",
+     "SQL",
+     "GCP",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Redshift",
+    "re": "redshift",
+    "implies": [
+     "Data Warehousing",
+     "SQL",
+     "AWS",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Databricks",
+    "re": "databricks",
+    "implies": [
+     "Data Warehousing",
+     "Spark"
+    ]
+   },
+   {
+    "n": "Figma",
+    "re": "figma"
+   },
+   {
+    "n": "Jest",
+    "re": "jest",
+    "implies": [
+     "Testing",
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "Cypress",
+    "re": "cypress",
+    "implies": [
+     "Testing"
+    ]
+   },
+   {
+    "n": "Playwright",
+    "re": "playwright",
+    "implies": [
+     "Testing"
+    ]
+   },
+   {
+    "n": "Selenium",
+    "re": "selenium",
+    "implies": [
+     "Testing"
+    ]
+   },
+   {
+    "n": "Pytest",
+    "re": "pytest",
+    "implies": [
+     "Testing",
+     "Python"
+    ]
+   },
+   {
+    "n": "JUnit",
+    "re": "junit",
+    "implies": [
+     "Testing",
+     "Java"
+    ]
+   },
+   {
+    "n": "Datadog",
+    "re": "datadog",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Grafana",
+    "re": "grafana",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Prometheus",
+    "re": "prometheus",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Splunk",
+    "re": "splunk",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Express.js",
+    "re": "express\\.js|expressjs|express framework",
+    "implies": [
+     "Node.js",
+     "Backend"
+    ]
+   },
+   {
+    "n": "NestJS",
+    "re": "nestjs|nest\\.js",
+    "implies": [
+     "Node.js",
+     "Backend",
+     "TypeScript"
+    ]
+   },
+   {
+    "n": "Tailwind",
+    "re": "tailwind(?:css)?",
+    "implies": [
+     "HTML/CSS",
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Bootstrap",
+    "re": "Bootstrap",
+    "cs": true,
+    "implies": [
+     "HTML/CSS",
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Microfrontends",
+    "re": "micro[- ]?front[- ]?ends?",
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Storybook",
+    "re": "storybook",
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Helm",
+    "re": "helm(?: charts?)?",
+    "implies": [
+     "Kubernetes"
+    ]
+   },
+   {
+    "n": "Lambda",
+    "re": "aws lambda|Lambda(?= functions?|,| and)",
+    "cs": true,
+    "implies": [
+     "AWS",
+     "Serverless",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "S3",
+    "re": "S3|amazon s3",
+    "cs": true,
+    "implies": [
+     "AWS",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Bazel",
+    "re": "bazel",
+    "implies": [
+     "Build Systems"
+    ]
+   },
+   {
+    "n": "Gradle",
+    "re": "gradle",
+    "implies": [
+     "Build Systems"
+    ]
+   },
+   {
+    "n": "Maven",
+    "re": "maven",
+    "implies": [
+     "Build Systems"
+    ]
+   },
+   {
+    "n": "CMake",
+    "re": "cmake",
+    "implies": [
+     "Build Systems"
+    ]
+   },
+   {
+    "n": "Make",
+    "re": "GNU Make|Makefiles?",
+    "cs": true,
+    "implies": [
+     "Build Systems"
+    ]
+   },
+   {
+    "n": "Build Systems",
+    "re": "build systems?|build tooling|monorepo tooling|pants|buck2?"
+   },
+   {
+    "n": "DevOps",
+    "re": "devops",
+    "area": true
+   },
+   {
+    "n": "Ansible",
+    "re": "ansible",
+    "implies": [
+     "Infrastructure as Code"
+    ]
+   },
+   {
+    "n": "Puppet",
+    "re": "Puppet",
+    "cs": true,
+    "implies": [
+     "Infrastructure as Code"
+    ]
+   },
+   {
+    "n": "Infrastructure as Code",
+    "re": "infrastructure as code|\\bIaC\\b",
+    "implies": [
+     "DevOps"
+    ]
+   },
+   {
+    "n": "ArgoCD",
+    "re": "argo ?cd|argo workflows",
+    "implies": [
+     "CI/CD",
+     "Kubernetes"
+    ]
+   },
+   {
+    "n": "FluxCD",
+    "re": "flux ?cd",
+    "implies": [
+     "CI/CD",
+     "Kubernetes"
+    ]
+   },
+   {
+    "n": "Istio",
+    "re": "istio|service mesh",
+    "implies": [
+     "Kubernetes"
+    ]
+   },
+   {
+    "n": "Envoy",
+    "re": "Envoy",
+    "cs": true
+   },
+   {
+    "n": "Nginx",
+    "re": "nginx"
+   },
+   {
+    "n": "HashiCorp Vault",
+    "re": "hashicorp vault|(?<!Veeva )Vault(?=\\s*(?:[,/)]|and |or |$))",
+    "cs": true,
+    "implies": [
+     "Security"
+    ]
+   },
+   {
+    "n": "Podman",
+    "re": "podman",
+    "implies": [
+     "Docker"
+    ]
+   },
+   {
+    "n": "Packer",
+    "re": "Packer(?=\\s*(?:[,/)]|and |or |$))|hashicorp packer",
+    "cs": true,
+    "implies": [
+     "Infrastructure as Code"
+    ]
+   },
+   {
+    "n": "OpenShift",
+    "re": "openshift",
+    "implies": [
+     "Kubernetes",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Virtualization",
+    "re": "kvm|qemu|vmware|hypervisors?|virtualization"
+   },
+   {
+    "n": "Travis CI",
+    "re": "travis(?: ci)?",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "Buildkite",
+    "re": "buildkite",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "TeamCity",
+    "re": "teamcity",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "Spinnaker",
+    "re": "spinnaker",
+    "implies": [
+     "CI/CD"
+    ]
+   },
+   {
+    "n": "Sentry",
+    "re": "sentry\\.io|Sentry(?=\\s*(?:[,/)]|and |or |$))(?! Towers?)",
+    "cs": true,
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "PagerDuty",
+    "re": "pagerduty",
+    "implies": [
+     "Observability",
+     "SRE"
+    ]
+   },
+   {
+    "n": "Honeycomb",
+    "re": "Honeycomb",
+    "cs": true,
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Jaeger",
+    "re": "jaeger",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Zipkin",
+    "re": "zipkin",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "OpenTelemetry",
+    "re": "opentelemetry|otel\\b",
+    "implies": [
+     "Observability"
+    ]
+   },
+   {
+    "n": "Linux Kernel",
+    "re": "linux kernel|kernel development|device drivers?",
+    "implies": [
+     "Linux",
+     "Operating Systems",
+     "C"
+    ]
+   },
+   {
+    "n": "eBPF",
+    "re": "ebpf",
+    "implies": [
+     "Linux"
+    ]
+   },
+   {
+    "n": "DPDK",
+    "re": "dpdk",
+    "implies": [
+     "Networking"
+    ]
+   },
+   {
+    "n": "RDMA",
+    "re": "rdma|infiniband|roce",
+    "implies": [
+     "Networking"
+    ]
+   },
+   {
+    "n": "HTTP",
+    "re": "HTTP(?:/[123])?|HTTPS",
+    "cs": true,
+    "implies": [
+     "Networking"
+    ]
+   },
+   {
+    "n": "SLOs/SLAs",
+    "re": "slos?\\b|slas?\\b|error budgets?",
+    "implies": [
+     "SRE"
+    ]
+   },
+   {
+    "n": "IAM",
+    "re": "IAM\\b|identity and access management",
+    "cs": true,
+    "implies": [
+     "Security"
+    ]
+   },
+   {
+    "n": "OAuth/SSO",
+    "re": "oauth2?|oidc|openid connect|saml|single sign-on|\\bSSO\\b",
+    "implies": [
+     "Security"
+    ]
+   },
+   {
+    "n": "REST",
+    "re": "REST(?=[ \\t]*(?:[,/)\\n]|and |or |APIs?|services|endpoints?|$))",
+    "cs": true,
+    "implies": [
+     "REST APIs",
+     "Backend"
+    ]
+   },
+   {
+    "n": "Postman",
+    "re": "postman",
+    "implies": [
+     "REST APIs"
+    ]
+   },
+   {
+    "n": "MCP",
+    "re": "MCP\\b|model context protocol",
+    "cs": true,
+    "implies": [
+     "LLMs",
+     "LLM Agents"
+    ]
+   },
+   {
+    "n": "AI coding tools",
+    "re": "GitHub Copilot|Copilot|Claude Code|Cursor(?=\\s*(?:[,/)]|and |or |$))|ChatGPT|Codex|Windsurf|AI[- ]assisted (?:development|coding|engineering|tools)|LLM[- ]assisted (?:development|coding|workflows)",
+    "cs": true
+   },
+   {
+    "n": "vLLM",
+    "re": "vllm",
+    "implies": [
+     "LLMs",
+     "MLOps"
+    ]
+   },
+   {
+    "n": "TensorRT",
+    "re": "tensorrt",
+    "implies": [
+     "CUDA",
+     "MLOps"
+    ]
+   },
+   {
+    "n": "ONNX",
+    "re": "onnx",
+    "implies": [
+     "MLOps"
+    ]
+   },
+   {
+    "n": "Ray",
+    "re": "Ray(?: Serve| Tune| Train| Data)?(?=\\s*(?:[,/)]|and |or |$))|Ray Serve|Ray Tune",
+    "cs": true,
+    "implies": [
+     "Distributed Systems",
+     "MLOps"
+    ]
+   },
+   {
+    "n": "Hugging Face",
+    "re": "hugging ?face|transformers library",
+    "implies": [
+     "LLMs",
+     "Machine Learning"
+    ]
+   },
+   {
+    "n": "LangGraph",
+    "re": "langgraph",
+    "implies": [
+     "LangChain",
+     "LLMs",
+     "LLM Agents"
+    ]
+   },
+   {
+    "n": "CrewAI",
+    "re": "crewai",
+    "implies": [
+     "LLMs",
+     "LLM Agents"
+    ]
+   },
+   {
+    "n": "AutoGen",
+    "re": "AutoGen",
+    "cs": true,
+    "implies": [
+     "LLMs",
+     "LLM Agents"
+    ]
+   },
+   {
+    "n": "DSPy",
+    "re": "dspy",
+    "implies": [
+     "LLMs"
+    ]
+   },
+   {
+    "n": "LLM Agents",
+    "re": "ai agents?|agentic|llm agents?|multi-agent",
+    "implies": [
+     "LLMs"
+    ],
+    "area": true
+   },
+   {
+    "n": "XGBoost/LightGBM",
+    "re": "xgboost|lightgbm|catboost|gradient boost(?:ing|ed)",
+    "implies": [
+     "Machine Learning"
+    ]
+   },
+   {
+    "n": "scikit-learn",
+    "re": "scikit-learn|sklearn",
+    "implies": [
+     "Machine Learning",
+     "Python"
+    ]
+   },
+   {
+    "n": "NumPy",
+    "re": "numpy",
+    "implies": [
+     "Pandas",
+     "Python"
+    ]
+   },
+   {
+    "n": "Polars",
+    "re": "Polars",
+    "cs": true,
+    "implies": [
+     "Pandas"
+    ]
+   },
+   {
+    "n": "Jupyter",
+    "re": "jupyter",
+    "implies": [
+     "Data Analysis",
+     "Python"
+    ]
+   },
+   {
+    "n": "MLflow",
+    "re": "mlflow",
+    "implies": [
+     "MLOps"
+    ]
+   },
+   {
+    "n": "Vector Databases",
+    "re": "vector (?:databases?|db|stores?|search)|milvus|qdrant|pgvector|faiss|chroma(?:db)?",
+    "implies": [
+     "RAG"
+    ]
+   },
+   {
+    "n": "Pinecone",
+    "re": "pinecone",
+    "implies": [
+     "Vector Databases",
+     "RAG"
+    ]
+   },
+   {
+    "n": "Nsight",
+    "re": "nsight",
+    "implies": [
+     "CUDA"
+    ]
+   },
+   {
+    "n": "NCCL",
+    "re": "nccl",
+    "implies": [
+     "CUDA",
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "HPC",
+    "re": "HPC|high[- ]performance computing|MPI\\b|Slurm|OpenMP",
+    "cs": true
+   },
+   {
+    "n": "ROCm",
+    "re": "rocm",
+    "implies": [
+     "CUDA"
+    ]
+   },
+   {
+    "n": "Presto/Trino",
+    "re": "presto|trino",
+    "implies": [
+     "Data Warehousing",
+     "SQL"
+    ]
+   },
+   {
+    "n": "ClickHouse",
+    "re": "clickhouse",
+    "implies": [
+     "Data Warehousing"
+    ]
+   },
+   {
+    "n": "DuckDB",
+    "re": "duckdb",
+    "implies": [
+     "SQL"
+    ]
+   },
+   {
+    "n": "Druid/Pinot",
+    "re": "apache druid|apache pinot|\\bDruid\\b|\\bPinot\\b",
+    "implies": [
+     "Data Warehousing"
+    ]
+   },
+   {
+    "n": "HBase",
+    "re": "hbase",
+    "implies": [
+     "NoSQL"
+    ]
+   },
+   {
+    "n": "CockroachDB",
+    "re": "cockroachdb",
+    "implies": [
+     "SQL",
+     "Distributed Systems"
+    ]
+   },
+   {
+    "n": "Spanner/Bigtable",
+    "re": "spanner|bigtable",
+    "implies": [
+     "GCP",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Firebase",
+    "re": "firebase|firestore",
+    "implies": [
+     "GCP",
+     "NoSQL",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "Supabase",
+    "re": "supabase",
+    "implies": [
+     "PostgreSQL"
+    ]
+   },
+   {
+    "n": "Neo4j",
+    "re": "neo4j|graph databases?|cypher queries",
+    "implies": [
+     "NoSQL"
+    ]
+   },
+   {
+    "n": "SQS/SNS",
+    "re": "\\bsqs\\b|\\bsns\\b",
+    "implies": [
+     "AWS",
+     "Message Queues",
+     "Cloud"
+    ]
+   },
+   {
+    "n": "ZeroMQ",
+    "re": "zeromq|zmq",
+    "implies": [
+     "Message Queues"
+    ]
+   },
+   {
+    "n": "Tableau",
+    "re": "tableau",
+    "implies": [
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "Looker",
+    "re": "Looker",
+    "cs": true,
+    "implies": [
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "Power BI",
+    "re": "power ?bi",
+    "implies": [
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "Superset/Metabase",
+    "re": "apache superset|metabase",
+    "implies": [
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "Dagster/Prefect",
+    "re": "dagster|prefect",
+    "implies": [
+     "Airflow"
+    ]
+   },
+   {
+    "n": "jQuery",
+    "re": "jquery",
+    "implies": [
+     "JavaScript",
+     "Frontend"
+    ]
+   },
+   {
+    "n": "State management",
+    "re": "zustand|mobx|recoil|xstate",
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "Electron",
+    "re": "Electron",
+    "cs": true,
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "WebAssembly",
+    "re": "webassembly|\\bwasm\\b"
+   },
+   {
+    "n": "WebRTC",
+    "re": "webrtc",
+    "implies": [
+     "Networking"
+    ]
+   },
+   {
+    "n": "WebGL/Three.js",
+    "re": "webgl|webgpu|three\\.js|threejs",
+    "implies": [
+     "Frontend"
+    ]
+   },
+   {
+    "n": "D3",
+    "re": "D3(?:\\.js)?",
+    "cs": true,
+    "implies": [
+     "Frontend",
+     "Data Analysis"
+    ]
+   },
+   {
+    "n": "SolidJS",
+    "re": "solidjs|solid\\.js",
+    "implies": [
+     "Frontend",
+     "JavaScript"
+    ]
+   },
+   {
+    "n": "Prisma/ORMs",
+    "re": "prisma|sequelize|typeorm|sqlalchemy|\\bORMs?\\b",
+    "implies": [
+     "SQL",
+     "Backend"
+    ]
+   },
+   {
+    "n": "Hibernate/JPA",
+    "re": "hibernate|\\bJPA\\b",
+    "implies": [
+     "Java",
+     "SQL"
+    ]
+   },
+   {
+    "n": "Quarkus/Micronaut",
+    "re": "quarkus|micronaut",
+    "implies": [
+     "Java",
+     "Backend"
+    ]
+   },
+   {
+    "n": ".NET",
+    "re": "\\.net(?: core| framework)?|dotnet|asp\\.net",
+    "implies": [
+     "C#",
+     "Backend"
+    ]
+   },
+   {
+    "n": "Jetpack Compose",
+    "re": "jetpack compose",
+    "implies": [
+     "Android"
+    ]
+   },
+   {
+    "n": "SwiftUI",
+    "re": "swiftui|uikit",
+    "implies": [
+     "iOS",
+     "Swift"
+    ]
+   },
+   {
+    "n": "Godot",
+    "re": "godot",
+    "implies": [
+     "Game Development"
+    ]
+   },
+   {
+    "n": "Clojure",
+    "re": "clojure"
+   },
+   {
+    "n": "Perl",
+    "re": "Perl",
+    "cs": true
+   },
+   {
+    "n": "Lua",
+    "re": "Lua",
+    "cs": true
+   },
+   {
+    "n": "Zig",
+    "re": "Zig",
+    "cs": true
+   },
+   {
+    "n": "Fortran",
+    "re": "fortran"
+   },
+   {
+    "n": "COBOL",
+    "re": "cobol"
+   },
+   {
+    "n": "Objective-C",
+    "re": "objective-c",
+    "implies": [
+     "iOS"
+    ]
+   },
+   {
+    "n": "OCaml",
+    "re": "ocaml",
+    "implies": [
+     "Haskell"
+    ]
+   },
+   {
+    "n": "FPGA",
+    "re": "fpgas?",
+    "implies": [
+     "Embedded"
+    ]
+   },
+   {
+    "n": "Verilog/VHDL",
+    "re": "systemverilog|verilog|vhdl|\\bRTL\\b",
+    "implies": [
+     "Embedded"
+    ]
+   },
+   {
+    "n": "RTOS",
+    "re": "freertos|zephyr|rtos",
+    "implies": [
+     "Embedded"
+    ]
+   },
+   {
+    "n": "Embedded Linux",
+    "re": "yocto|buildroot|u-boot|embedded linux",
+    "implies": [
+     "Embedded",
+     "Linux"
+    ]
+   },
+   {
+    "n": "ARM",
+    "re": "ARM(?: Cortex|v[789]|64)?\\b|aarch64",
+    "cs": true,
+    "implies": [
+     "Embedded"
+    ]
+   },
+   {
+    "n": "ROS",
+    "re": "ROS ?2?\\b|robot operating system",
+    "cs": true,
+    "implies": [
+     "Robotics"
+    ]
+   },
+   {
+    "n": "Simulink",
+    "re": "simulink",
+    "implies": [
+     "MATLAB"
+    ]
+   },
+   {
+    "n": "Financial Modeling",
+    "re": "financial model(?:s|ing|ling)?|three-statement models?|three statement models?|3-statement models?|3 statement models?|merger models?|operating models?|projection models?",
+    "area": true
+   },
+   {
+    "n": "Valuation",
+    "re": "valuations?|comparable compan(?:y|ies) analysis|trading comps|precedent transactions|sum[- ]of[- ]the[- ]parts",
+    "implies": [
+     "Financial Modeling"
+    ]
+   },
+   {
+    "n": "DCF",
+    "re": "dcf|discounted cash flows?",
+    "implies": [
+     "Valuation"
+    ]
+   },
+   {
+    "n": "LBO",
+    "re": "lbo|leveraged buyouts?",
+    "implies": [
+     "Financial Modeling"
+    ]
+   },
+   {
+    "n": "M&A",
+    "re": "m&a|mergers (?:and|&) acquisitions|due diligence",
+    "implies": [
+     "Financial Modeling"
+    ]
+   },
+   {
+    "n": "FP&A",
+    "re": "fp&a|financial planning (?:and|&) analysis|budgeting|forecasting|variance analysis|financial planning",
+    "area": true
+   },
+   {
+    "n": "Accounting",
+    "re": "accounting|general ledger|accounts payable|accounts receivable|reconciliations?|journal entries|month[- ]end close|accruals",
+    "area": true
+   },
+   {
+    "n": "GAAP",
+    "re": "gaap|ifrs|generally accepted accounting principles",
+    "implies": [
+     "Accounting"
+    ]
+   },
+   {
+    "n": "Financial Statement Analysis",
+    "re": "financial statements?(?: analysis)?|balance sheets?|income statements?|cash flow statements?|financial reporting",
+    "implies": [
+     "Accounting"
+    ]
+   },
+   {
+    "n": "Risk Management",
+    "re": "risk management|credit risk|market risk|operational risk|liquidity risk|stress testing|risk modeling|value at risk",
+    "area": true
+   },
+   {
+    "n": "Credit Analysis",
+    "re": "credit analysis|credit underwriting|underwriting|credit memos?",
+    "implies": [
+     "Risk Management"
+    ]
+   },
+   {
+    "n": "Capital Markets",
+    "re": "capital markets|fixed income|equities|derivatives|structured products|portfolio management|asset allocation|asset management|securities",
+    "area": true
+   },
+   {
+    "n": "Quantitative Finance",
+    "re": "quantitative finance|stochastic calculus|black[- ]scholes|options pricing|monte carlo simulations?|portfolio optimization",
+    "implies": [
+     "Capital Markets"
+    ]
+   },
+   {
+    "n": "Treasury",
+    "re": "treasury|cash management|liquidity management",
+    "implies": [
+     "FP&A"
+    ]
+   },
+   {
+    "n": "Excel",
+    "re": "Excel(?! (?:at|in|as) )",
+    "cs": true
+   },
+   {
+    "n": "VBA",
+    "re": "vba|visual basic for applications|excel macros",
+    "implies": [
+     "Excel"
+    ]
+   },
+   {
+    "n": "PowerPoint",
+    "re": "PowerPoint|Powerpoint|powerpoint",
+    "cs": true
+   },
+   {
+    "n": "Bloomberg",
+    "re": "bloomberg terminal|bloomberg"
+   },
+   {
+    "n": "FactSet",
+    "re": "factset"
+   },
+   {
+    "n": "Capital IQ",
+    "re": "capital iq|capiq"
+   },
+   {
+    "n": "PitchBook",
+    "re": "pitchbook"
+   },
+   {
+    "n": "Refinitiv",
+    "re": "refinitiv|eikon"
+   },
+   {
+    "n": "SAP",
+    "re": "SAP(?: S/4HANA| ERP| FICO)?|S/4HANA",
+    "cs": true
+   },
+   {
+    "n": "Oracle Financials",
+    "re": "oracle (?:financials|ebs|e-business suite)|netsuite"
+   },
+   {
+    "n": "Hyperion",
+    "re": "hyperion|oracle epm|anaplan|adaptive insights",
+    "implies": [
+     "FP&A"
+    ]
+   },
+   {
+    "n": "CFA",
+    "re": "CFA(?: Level (?:I{1,3}|[123]))?|chartered financial analyst",
+    "cs": true
+   },
+   {
+    "n": "CPA",
+    "re": "CPA|certified public accountant",
+    "cs": true,
+    "implies": [
+     "Accounting"
+    ]
+   }
+  ],
+  "skill_w": {
+   "GCP": 1.17,
+   "Cloud": 0.9,
+   "Observability": 1.13,
+   "Azure": 1.12,
+   "SRE": 1.17,
+   "Backend": 0.3,
+   "Testing": 0.3,
+   "Distributed Systems": 1.27,
+   "LLMs": 0.83,
+   "ETL": 1.11,
+   "REST": 1.45,
+   "Python": 0.46,
+   "AWS": 0.9,
+   "REST APIs": 0.3,
+   "Virtualization": 1.5,
+   "SQL": 0.3,
+   "LLM Agents": 1.04,
+   "Networking": 0.91,
+   "Oracle DB": 1.5,
+   "Terraform": 1.13,
+   "Kubernetes": 1.14,
+   "Ruby": 1.5,
+   "Datadog": 1.5,
+   "AI coding tools": 1.24,
+   "JSON": 0.3,
+   "Accounting": 1.06,
+   "Oracle Financials": 1.5,
+   "Postman": 1.5,
+   "JavaScript": 1.19,
+   "OAuth/SSO": 1.5,
+   "MCP": 1.5,
+   "Go": 1.33,
+   "Security": 1.38,
+   "Bash": 1.25,
+   "CI/CD": 0.3,
+   "Risk Management": 1.27,
+   "Robotics": 1.15,
+   "Git": 0.3,
+   "Linux": 0.3,
+   "Docker": 1.04,
+   "C++": 0.89,
+   "Jenkins": 1.5,
+   "Embedded": 1.19,
+   "Operating Systems": 1.12,
+   "Pytest": 1.5,
+   "GitHub Actions": 1.5,
+   "RTOS": 1.5,
+   "Buildkite": 1.5,
+   "C": 1.27,
+   "Machine Learning": 0.75,
+   "ROS": 1.5,
+   "Data Warehousing": 1.33,
+   "SLOs/SLAs": 1.5,
+   "Agile": 0.3,
+   "dbt": 1.5,
+   "Data Structures & Algorithms": 0.3,
+   "Power BI": 1.4,
+   "Game Development": 1.5,
+   "MySQL": 1.5,
+   "Perl": 1.5,
+   "OOP": 0.3,
+   "TypeScript": 1.21,
+   "Concurrency": 1.5,
+   "System Design": 0.3,
+   "Financial Statement Analysis": 1.46,
+   "GAAP": 1.5,
+   "CPA": 1.5,
+   "FP&A": 1.34,
+   "Databricks": 1.5,
+   "DevOps": 1.3,
+   "Snowflake": 1.5,
+   "SAP": 1.5,
+   "Build Systems": 1.5,
+   "Computer Vision": 1.46,
+   "MLOps": 1.5,
+   "ArgoCD": 1.5,
+   "Microservices": 1.43,
+   "Helm": 1.5,
+   "Infrastructure as Code": 1.28,
+   "GitLab": 1.5,
+   "Prometheus": 1.5,
+   "Data Analysis": 0.83,
+   "Capital Markets": 1.27,
+   "vLLM": 1.5,
+   "Deep Learning": 1.5,
+   "Hugging Face": 1.5,
+   "Reinforcement Learning": 1.5,
+   "PyTorch": 1.44,
+   "TensorFlow": 1.5,
+   "ONNX": 1.5,
+   "TensorRT": 1.5,
+   "Serverless": 1.5,
+   "RAG": 1.5,
+   "Full Stack": 0.3,
+   "Excel": 0.89,
+   "Financial Modeling": 1.5,
+   "Frontend": 0.3,
+   "PowerPoint": 1.3,
+   "GraphQL": 1.5,
+   "Puppet": 1.5,
+   "Ansible": 1.5,
+   "Maven": 1.5,
+   "Vector Databases": 1.5,
+   "Spark": 1.5,
+   "IAM": 1.5,
+   "SQS/SNS": 1.5,
+   "Elasticsearch": 1.5,
+   "S3": 1.5,
+   "Kafka": 1.5,
+   "Lambda": 1.5,
+   "Message Queues": 1.5,
+   "C#": 1.27,
+   "MongoDB": 1.5,
+   ".NET": 1.5,
+   "Node.js": 1.5,
+   "Airflow": 1.5,
+   "Ray": 1.5,
+   "Grafana": 1.5,
+   "ARM": 1.5,
+   "Angular": 1.5,
+   "Jest": 1.5,
+   "Playwright": 1.5,
+   "NLP": 1.5,
+   "R": 1.5,
+   "AutoGen": 1.5,
+   "LangChain": 1.5,
+   "Flask": 1.5,
+   "Redis": 1.5,
+   "NumPy": 1.5,
+   "FastAPI": 1.5,
+   "Pinecone": 1.5,
+   "PostgreSQL": 1.5,
+   "Pandas": 1.5,
+   "Jupyter": 1.5,
+   "Caching": 1.5,
+   "NoSQL": 1.5,
+   "Prisma/ORMs": 1.5,
+   "MLflow": 1.5,
+   "Java": 1.02,
+   "Tableau": 1.5,
+   "HTML/CSS": 1.5,
+   "React Native": 1.5,
+   "SQL Server": 1.5,
+   "React": 1.33,
+   "Electron": 1.5,
+   "MATLAB": 1.38,
+   "Hadoop": 1.5,
+   "Flink": 1.5,
+   "Elixir": 1.5,
+   "OpenTelemetry": 1.5,
+   "Vue": 1.5,
+   "Splunk": 1.5,
+   "M&A": 1.5,
+   "FPGA": 1.5,
+   "Verilog/VHDL": 1.5,
+   "Simulink": 1.5,
+   "CircleCI": 1.5,
+   "Bazel": 1.5,
+   "Kotlin": 1.5,
+   "Gradle": 1.5,
+   "Selenium": 1.5,
+   "JUnit": 1.5,
+   "Cassandra": 1.5,
+   "RabbitMQ": 1.5,
+   "HTTP": 1.5,
+   "Spring Boot": 1.5,
+   "Packer": 1.5,
+   "Android": 1.5,
+   "iOS": 1.5,
+   "LangGraph": 1.5,
+   "DynamoDB": 1.5,
+   "Redshift": 1.5,
+   "Looker": 1.5,
+   "BigQuery": 1.5,
+   "Embedded Linux": 1.5,
+   "Cypress": 1.5,
+   "Tailwind": 1.5,
+   "WebSockets": 1.5,
+   "Nginx": 1.5,
+   "Figma": 1.5,
+   "Firebase": 1.5,
+   "DSPy": 1.5,
+   "Istio": 1.5,
+   "OpenShift": 1.5,
+   "XGBoost/LightGBM": 1.5,
+   "scikit-learn": 1.5,
+   "Hyperion": 1.5,
+   "PHP": 1.5,
+   "Scala": 1.5,
+   "Linux Kernel": 1.5,
+   "Credit Analysis": 1.5,
+   "NCCL": 1.5,
+   "Rust": 1.5,
+   "CUDA": 1.5,
+   "Valuation": 1.5,
+   "gRPC": 1.5,
+   "Svelte": 1.5,
+   "HPC": 1.5,
+   "CFA": 1.5,
+   "Treasury": 1.5,
+   "Compilers": 1.5,
+   "eBPF": 1.5,
+   "NestJS": 1.5,
+   "FluxCD": 1.5,
+   "Express.js": 1.5,
+   "Webpack/Vite": 1.5,
+   "CMake": 1.5,
+   "Next.js": 1.5,
+   "Dagster/Prefect": 1.5,
+   "Polars": 1.5,
+   "DuckDB": 1.5,
+   "Neo4j": 1.5,
+   "Redux": 1.5,
+   "VBA": 1.5,
+   "Blockchain": 1.5,
+   "Storybook": 1.5,
+   "Django": 1.5,
+   "HashiCorp Vault": 1.5,
+   "RDMA": 1.5,
+   "Swift": 1.5,
+   "SwiftUI": 1.5,
+   "ClickHouse": 1.5,
+   "Druid/Pinot": 1.5,
+   "WebRTC": 1.5,
+   "Presto/Trino": 1.5,
+   "Objective-C": 1.5,
+   "ROCm": 1.5,
+   "Make": 1.5,
+   "Nsight": 1.5,
+   "DPDK": 1.5,
+   "Hibernate/JPA": 1.5,
+   "Envoy": 1.5,
+   "D3": 1.5,
+   "Superset/Metabase": 1.5,
+   "Podman": 1.5,
+   "Haskell": 1.5,
+   "PagerDuty": 1.5,
+   "Flutter": 1.5,
+   "CockroachDB": 1.5,
+   "Jetpack Compose": 1.5,
+   "Sentry": 1.5,
+   "Clojure": 1.5,
+   "Bootstrap": 1.5,
+   "Lua": 1.5,
+   "WebAssembly": 1.5,
+   "WebGL/Three.js": 1.5,
+   "SolidJS": 1.5,
+   "Quantitative Finance": 1.5,
+   "Bloomberg": 1.5,
+   "Supabase": 1.5,
+   "CrewAI": 1.5,
+   "LBO": 1.5,
+   "State management": 1.5,
+   "FactSet": 1.5,
+   "Fortran": 1.5,
+   "Microfrontends": 1.5,
+   "Travis CI": 1.5,
+   "jQuery": 1.5,
+   "Refinitiv": 1.5,
+   "Godot": 1.5,
+   "DCF": 1.5,
+   "Capital IQ": 1.5,
+   "HBase": 1.5,
+   "TeamCity": 1.5,
+   "Zig": 1.5,
+   "ZeroMQ": 1.5,
+   "Solidity": 1.5,
+   "COBOL": 1.5,
+   "Spanner/Bigtable": 1.5,
+   "OCaml": 1.5,
+   "Jaeger": 1.5,
+   "Zipkin": 1.5,
+   "Spinnaker": 1.5,
+   "PitchBook": 1.5,
+   "Quarkus/Micronaut": 1.5,
+   "Honeycomb": 1.5
+  },
+  "term_w": {
+   "EPM": 1.5,
+   "Cognito": 1.5,
+   "Bruno": 1.5,
+   "JMP": 1.5,
+   "STM32": 1.5,
+   "VxWorks": 1.5,
+   "Julia": 1.5,
+   "Perplexity": 1.5,
+   "ElastiCache": 1.5,
+   "GPNPU": 1.5,
+   "TestStand": 1.5,
+   "Jinja2": 1.5,
+   "MQTT": 1.5,
+   "VMs": 1.5,
+   "Snowpark": 1.5,
+   "Cloudflare": 1.5,
+   "RTEMS": 1.5,
+   "Nagios": 1.5,
+   "Mercor": 1.5,
+   "ZooKeeper": 1.5,
+   "SOAP": 1.5,
+   "Bamboo": 1.5,
+   "Synapse": 1.5,
+   "J2EE": 1.5,
+   "Chrome": 1.5,
+   "H2O-3": 1.5,
+   "Loki": 1.5,
+   "Bedrock": 1.5,
+   "Alibaba": 1.5,
+   "SSMS": 1.5,
+   "AWX": 1.5,
+   "DSLs": 1.5,
+   "Sparkling": 1.5,
+   "KV": 1.5,
+   "MacOS": 1.5,
+   "RCCL": 1.5,
+   "Patel": 1.5,
+   "ECR": 1.5,
+   "FoundationDB": 1.5,
+   "VPC": 1.5,
+   "PowerShell": 1.5,
+   "Megatron": 1.5,
+   "CRDs": 1.5,
+   "BI": 1.36,
+   "Kibana": 1.5,
+   "Mockito": 1.5,
+   "VirtualBox": 1.5,
+   "MVC": 1.5,
+   "Cowork": 1.5,
+   "Hudi": 1.5,
+   "Superset": 1.5,
+   "VBScript": 1.5,
+   "Andrej": 1.5,
+   "Mimir": 1.5,
+   "CloudFront": 1.5,
+   "Alertmanager": 1.5,
+   "QuickSight": 1.5,
+   "DVC": 1.5,
+   "Airbnb": 1.5,
+   "Powershell": 1.5,
+   "EBS": 1.5,
+   "Jetpack": 1.5,
+   "WCF": 1.5,
+   "Browserbase": 1.5,
+   "AMQP": 1.5,
+   "JMS": 1.5,
+   "InfluxDB": 1.5,
+   "Flyte": 1.5,
+   "Kiro": 1.5,
+   "Liquibase": 1.5,
+   "Ganglia": 1.5,
+   "QNX": 1.5,
+   "RKE2": 1.5,
+   "Appium": 1.5,
+   "EFA": 1.5,
+   "ELK": 1.5,
+   "Gerrit": 1.5,
+   "EMR": 1.5,
+   "H2O": 1.5,
+   "Accumulo": 1.5,
+   "Canva": 1.5,
+   "Tcl": 1.5,
+   "Relic": 1.5,
+   "Victoria": 1.5,
+   "Hugging": 1.5,
+   "Cloudera": 1.5,
+   "Elastic": 1.5,
+   "FedRAMP-compliant": 1.5,
+   "Karpathy": 1.5,
+   "RDS": 1.5,
+   "Karma": 1.5,
+   "Qlik": 1.5,
+   "Blazor": 1.5,
+   "KMS": 1.5,
+   "Hexagon": 1.5,
+   "HAL": 1.5,
+   "CloudTrail": 1.5,
+   "Pact": 1.5,
+   "Karpenter": 1.5,
+   "Kustomize": 1.5,
+   "RDBMS": 1.5,
+   "Athena": 1.5,
+   "Blob": 1.5,
+   "OpenRouter": 1.5,
+   "XLA": 1.5,
+   "CodeDeploy": 1.5,
+   "Vertex": 1.5,
+   "AgentCore": 1.5,
+   "DeepSpeed": 1.5,
+   "CodeBuild": 1.5,
+   "YAML": 1.5,
+   "Sybase": 1.5,
+   "JDBC": 1.5,
+   "Streamlit": 1.5,
+   "ActiveMQ": 1.5,
+   "GitOps": 1.5,
+   "Omniverse": 1.5,
+   "HRT": 1.5,
+   "MCUs": 1.5,
+   "Cosmos": 1.5,
+   "LookML": 1.5,
+   "Mosaic": 1.5,
+   "Apache": 1.5,
+   "Artifactory": 1.5,
+   "Chef": 1.5,
+   "Hex": 1.5,
+   "Pydantic": 1.5,
+   "Coinbase": 1.5,
+   "Cilium": 1.5,
+   "Singularity": 1.5,
+   "SemiAnalysis": 1.5,
+   "Celery": 1.5,
+   "A2A": 1.5,
+   "Cucumber": 1.5,
+   "NUnit": 1.5,
+   "Lakeflow": 1.5,
+   "KubeVirt": 1.5,
+   "CloudWatch": 1.5,
+   "Harvey": 1.5,
+   "SAS": 1.5,
+   "SLIs": 1.5,
+   "Teradata": 1.5,
+   "LLMOps": 1.5,
+   "EventBridge": 1.5,
+   "Ajax": 1.5,
+   "Strands": 1.5,
+   "DB2": 1.5,
+   "Groovy": 1.5,
+   "OLAP": 1.5,
+   "Dynatrace": 1.5,
+   "Apigee": 1.5,
+   "Bicep": 1.5,
+   "GuardDuty": 1.5,
+   "SpringBoot": 1.5,
+   "WireGuard": 1.5,
+   "Rancher": 1.5,
+   "TCL": 1.5,
+   "OpenTofu": 1.5,
+   "Langfuse": 1.5,
+   "BSP": 1.5,
+   "Arize": 1.5,
+   "TanStack": 1.5,
+   "Dwarkesh": 1.5,
+   "Crossplane": 1.5,
+   "VC++": 1.5,
+   "Vitest": 1.5,
+   "SGLang": 1.5,
+   "AJAX": 1.5
+  },
+  "settings": {
+   "roles": [
+    {
+     "id": "software",
+     "name": "Software, entry level, US",
+     "title_keywords": [
+      "- sales engineer*/solution engineer*/solutions engineer*/support engineer*/test engineer*/qa engineer*/marketing/recruit*",
+      "software/sde/swe/developer/backend/back end/frontend/front end/fullstack/full stack + engineer/engineering/developer/sde/swe/programmer",
+      "- sales/solution/solutions/support/customer/field/hardware/mechanical/electrical/manufacturing/technician/recruit*/account/marketing/designer/analyst/quality assurance/qa/validation/test engineer/network engineer/process/civil/chemical/rf/optical/facilities/propulsion/avionics/structures/scientist/mission/integration/deployment strategist/softgoods/textile/industrial design/product design/mechanical design",
+      "platform/infrastructure/mobile/ios/android/devops/site reliability/sre/machine learning/ml/ai/data/founding/forward deployed/distributed systems/cloud/security/web/application/compiler/embedded software + engineer/engineering/developer/sde/swe/programmer"
+     ],
+     "seniority": [
+      "entry"
+     ],
+     "countries": [
+      "US"
+     ],
+     "cities": [],
+     "workplace": [
+      "onsite",
+      "hybrid",
+      "remote"
+     ],
+     "salary_min": 0,
+     "must_have": [],
+     "exclude": [],
+     "companies_allow": [],
+     "companies_block": [],
+     "resume": "",
+     "visa": {
+      "status": "opt",
+      "hide_no_sponsorship": false
+     }
+    }
+   ],
+   "active_role": "software",
+   "scoring": {
+    "experience_weight": 0.4,
+    "prior_keywords": 3.0,
+    "prior_credit": 0.5,
+    "years_penalty": 0.35,
+    "min_experience_fit": 0.15,
+    "unstated_years_fit": 0.85,
+    "unknown_keyword_weight": 0.8
+   },
+   "tailoring": {
+    "backend": "chatgpt",
+    "draft_backend": "chatgpt",
+    "strictness": "reword",
+    "check_claims": true
+   },
+   "notices": [],
+   "setup": {
+    "done": true,
+    "step": "welcome"
+   },
+   "window": {
+    "days": 30,
+    "program_days": 60
+   }
+  }
+ }
+}

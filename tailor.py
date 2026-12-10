@@ -822,6 +822,11 @@ STANDARD_LINES = {
     "relocate": ("Willing to relocate", None),
     "over18": ("18 or older", None),
     "hearAbout": ("Where they usually hear about jobs", "text"),
+    "textOptIn": ("Wants text, SMS or WhatsApp messages from employers", None),
+    "nonCompete": ("Signed a non-compete or non-solicitation agreement", None),
+    "otherEmployment": ("Will keep other jobs, freelance or consulting work if hired", None),
+    "accommodations": ("Needs accommodations during hiring", None),
+    "clearance": ("Holds an active US security clearance", None),
 }
 
 

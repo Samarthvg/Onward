@@ -81,6 +81,15 @@
       || all.find((b) => want.test(b.tagName === "INPUT" ? b.value.trim() : name(b))) || null;
   }
 
+  /** "Sign in with email" on a page that offers Google and Apple first, or null. */
+  function emailChoice(doc) {
+    if ([...doc.querySelectorAll("input[type='password']")].some(shown)) return null;
+    const all = [...doc.querySelectorAll("button, [role='button'], a")].filter((b) => visibleEl(b) && !b.disabled && !b.closest("#onward-autofill"));
+    return all.find((b) => /^(SignInWithEmailButton|signInWithEmailButton)$/.test(b.getAttribute("data-automation-id") || ""))
+      || all.find((b) => /^(sign in|continue|log in) with (e-?mail|email and password)$/i.test((b.getAttribute("aria-label") || b.textContent || "").trim()))
+      || null;
+  }
+
   /** A page asking the user to confirm their email before going on. */
   function verifyPage(doc) {
     if ([...doc.querySelectorAll("input[type='password']")].some(shown)) return false;
@@ -93,5 +102,5 @@
     return false;
   }
 
-  JR.account = { find, fill, agreement, button, verifyPage };
+  JR.account = { find, fill, agreement, button, verifyPage, emailChoice };
 })(globalThis);

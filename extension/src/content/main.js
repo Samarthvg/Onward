@@ -92,6 +92,20 @@
     (document.head || document.documentElement).append(st);
   }
 
+  // Questions the Apply kit can answer but that are asked as custom questions on most forms:
+  // without a kit answer they're answered like any custom one (a saved answer, a prepared or AI one).
+  const KIT_OPTIONAL = new Set(["textOptIn", "nonCompete", "otherEmployment", "accommodations", "accommodationsText", "clearance", "clearanceEligible"]);
+  function withoutKitAnswer(cls, q, ctx) {
+    if (cls.cat !== "std") return cls;
+    if (cls.key === "salary") {
+      return ctx.salary || R.fallbackSalary(store.answers) ? cls : { cat: "never", why: "set a desired salary in the Apply kit in Onward" };
+    }
+    if (KIT_OPTIONAL.has(cls.key) && !answerFor(cls, store.profile, store.answers)) return { cat: "custom", writing: q.kind === "textarea" };
+    return cls;
+  }
+
+  const AUTH_KEYS = new Set(["workAuth", "authUnrestricted", "sponsorNow", "sponsorFuture", "sponsorAny"]);
+
   async function answerOne(q, cls, mem, ctx) {
     const base = { q, label: q.label || q.attrs, kind: q.kind };
     const cur = W.get(q);
@@ -109,7 +123,8 @@
     }
 
     if (cls.cat === "profile" || cls.cat === "std" || cls.cat === "eeo") {
-      const v = answerFor(cls, store.profile, store.answers);
+      // Salary comes from this job's pay range (the app works it out); the rest from the kit.
+      const v = cls.key === "salary" ? String(ctx.salary || R.fallbackSalary(store.answers)) : answerFor(cls, store.profile, store.answers);
       if (!v) {
         const where = cls.cat === "profile" ? "add it to the Apply kit in Onward" : "no saved answer; set one in the Apply kit in Onward";
         return Object.assign(base, { status: "needs", why: where });
@@ -118,7 +133,9 @@
       if (textual && cls.cat === "eeo") return Object.assign(base, { status: "needs", why: "answer this yourself" });
       // A search box is searched by the answer's own words, then matched against its other names
       // ("United States" finds "United States of America (+1)").
-      const values = q.kind === "prompt" ? [...new Set([asText(cls, v), ...alternatives(cls, v)])]
+      // One option answering authorization and sponsorship together ("Yes, but I may require sponsorship in the future").
+      const both = !textual && cls.cat === "std" && AUTH_KEYS.has(cls.key) ? R.combinedAuth(optionTexts(q), store.answers) : "";
+      const values = both ? [both] : q.kind === "prompt" ? [...new Set([asText(cls, v), ...alternatives(cls, v)])]
         : textual ? [asText(cls, v)] : alternatives(cls, v);
       if (!values[0]) return Object.assign(base, { status: "needs", why: "answer this yourself" });
       if (q.kind === "checkbox" && q.multi && cls.key === "languages") {
@@ -128,7 +145,10 @@
         return ticked.length ? Object.assign(base, { status: "filled", value: ticked.join(", "), source: "profile" })
           : Object.assign(base, { status: "needs", why: "none of your languages are listed" });
       }
-      const r = await W.set(q, values, cls, ctx);
+      // Lists that only show their options when opened choose a combined answer there.
+      const how = !textual && !both && cls.cat === "std" && AUTH_KEYS.has(cls.key)
+        ? Object.assign({}, cls, { pick: (texts) => R.combinedAuth(texts, store.answers) }) : cls;
+      const r = await W.set(q, values, how, ctx);
       if (r.ok) return Object.assign(base, { status: "filled", value: r.chosen, source: cls.cat });
       return Object.assign(base, { status: "needs", why: r.why + (v === DECLINE ? " (no decline option here)" : "") });
     }
@@ -236,10 +256,12 @@
       const ctx = { company: JR.sites.jobInfo(document).company || "" };
       const prep = await getPrepared();
       if (qs.some((q) => q.kind === "file")) ctx.resume = resumeFor(prep, store.resume);
+      if (prep && prep.salary) ctx.salary = prep.salary;
 
       for (const q of qs) {
         if (histTouched && q.history) continue;   // filled above
-        const cls = classify(q.label, q.kind, q.attrs, q.section, optionTexts(q));
+        let cls = classify(q.label, q.kind, q.attrs, q.section, optionTexts(q));
+        cls = withoutKitAnswer(cls, q, ctx);
         q.cls = cls;
         const it = await answerOne(q, cls, mem, ctx);
         if (it.status === "filled" && !filledByUs.has(q.el)) {
@@ -463,8 +485,9 @@
     const writes = {};
     for (const q of qs) {
       if (q.kind === "file") continue;
-      const cls = classify(q.label, q.kind, q.attrs, q.section, optionTexts(q));
-      if (cls.cat !== "custom") continue;   // profile, sponsorship and EEO answers live in the Apply kit
+      // Profile, sponsorship and EEO answers live in the Apply kit; so do the kit's optional ones once set there.
+      const cls = withoutKitAnswer(classify(q.label, q.kind, q.attrs, q.section, optionTexts(q)), q, {});
+      if (cls.cat !== "custom") continue;
       const k = memKey(q.label);
       const v = W.get(q);
       if (!k || !v || v.length > 5000) continue;
@@ -862,6 +885,8 @@
     return true;
   }
 
+  const emailChoicePressed = new Set();
+
   async function autoStep() {
     if (!site) site = JR.sites.detect(document);
     if (auto.submittedAt) return afterSubmit();
@@ -869,6 +894,15 @@
       const acct = JR.account.find(document);
       if (acct) return autoAccount(acct);
       if (JR.account.verifyPage(document)) return reportPage("verify:" + location.pathname, { step: "Verify email", account: "verify" });
+      // Sign-in pages that lead with Google and Apple show the email and password boxes only after
+      // "Sign in with email". Pressing it only shows them; nothing is signed in or created.
+      const viaEmail = JR.account.emailChoice(document);
+      if (viaEmail && !emailChoicePressed.has(location.pathname)) {
+        emailChoicePressed.add(location.pathname);
+        autoStatus(`${runName()}, choosing to sign in with email`);
+        await press(viaEmail);
+        return;
+      }
     }
     const form = site && JR.sites.formRoot(document, site);
     const next = site && JR.sites.nextButton(document, site);
@@ -888,7 +922,7 @@
     lastItems = [];
     if (form) {
       await fill();
-      if (auto.attest) attestBoxes(lastItems);
+      if (auto.attest) await attestBoxes(lastItems);
       await sleep(500);   // fields commit on blur
     }
     const final = !!JR.sites.submitButton(document, site) && !JR.sites.nextButton(document, site);
@@ -1071,15 +1105,26 @@
 
   /* Consent and "I certify my answers are true" boxes: ticked only in a run where the user allowed it. */
   const ATTEST = /\b(i (hereby )?(certify|attest|confirm|acknowledge|agree|consent)|by (checking|ticking|selecting) this box|i have read and (agree|consent|accept|acknowledge)|terms (and|&) conditions|privacy (policy|notice))\b/i;
-  function attestBoxes(items) {
+  // What agreeing reads like in a list ("Please confirm you have read our privacy policy": "I agree").
+  const AGREE = ["I agree", "I acknowledge", "I accept", "I confirm", "I understand", "Agree", "Acknowledge", "Accept", "Yes, I agree", "Yes"];
+  const CHOICE = new Set(["select", "rselect", "listbutton", "radio"]);
+  async function attestBoxes(items) {
     for (const it of items) {
       const q = it.q;
-      if (it.status !== "needs" || !q || q.kind !== "checkbox" || !q.single || q.el.checked || !ATTEST.test(it.label || "")) continue;
-      q.el.click();
-      if (!q.el.checked) continue;
-      filledByUs.set(q.el, { value: "checked", source: "attest" });
+      // A question the Apply kit owns (text-message opt-ins) is never agreed to here.
+      if (it.status !== "needs" || !q || (q.cls && q.cls.cat === "std") || !ATTEST.test(it.label || "")) continue;
+      let value = "";
+      if (q.kind === "checkbox" && q.single && !q.el.checked) {
+        q.el.click();
+        if (q.el.checked) value = "checked";
+      } else if (CHOICE.has(q.kind)) {
+        const r = await W.set(q, AGREE, { cat: "attest" }, {});
+        if (r.ok) value = r.chosen;
+      }
+      if (!value) continue;
+      filledByUs.set(q.el, { value, source: "attest" });
       mark(q, "filled");
-      Object.assign(it, { status: "filled", value: "checked", source: "attest", why: "" });
+      Object.assign(it, { status: "filled", value, source: "attest", why: "" });
     }
   }
 

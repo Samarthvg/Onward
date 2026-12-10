@@ -90,7 +90,11 @@ check("location spellings", () => {
 // Never filled
 is("Do you acknowledge that this is a hybrid role based in San Francisco and you will be required to come into the office four days a week?", "rselect", { cat: "never" });
 is("By checking this box, I consent to Chime collecting, storing, and processing my responses to the demographic data surveys above.", "checkbox", { cat: "never" });
-is("What are your salary expectations?", "text", { cat: "never" });
+// Salary comes from the posting's range and the Apply kit; a list of ranges or an hourly rate stays the user's.
+is("What are your salary expectations?", "text", { cat: "std", key: "salary" });
+is("What is your desired annual base salary?", "text", { cat: "std", key: "salary" });
+is("What is your desired salary range?", "select", { cat: "never" });
+is("What is your expected hourly rate?", "text", { cat: "never" });
 is("Pronouns", "text", { cat: "never" });
 is("Signature", "text", { cat: "never" });
 is("Middle Name", "text", { cat: "never" }, "legalNameSection_middleName");
@@ -379,6 +383,46 @@ check("sponsor any: unknown", () => assert.equal(R.answerFor({ cat: "std", key: 
 check("no saved sponsorship answer by default", () => assert.equal(R.answerFor({ cat: "std", key: "sponsorAny" }, {}, R.DEFAULT_ANSWERS), ""));
 check("EEO defaults to decline", () => assert.equal(R.DEFAULT_ANSWERS.eeoGender, R.DECLINE));
 check("normQ", () => assert.equal(R.normQ("  Why do you want to work at Netic?* (Required) "), "why do you want to work at netic"));
+
+
+// Questions the Apply kit answers, worded as on nCino, MetroStar and Stripe forms.
+is("I would like to receive promotional texts and SMS messages about job opportunities and recruiting events at nCino.", "rselect", { cat: "std", key: "textOptIn" });
+is("I would like to receive updates from a recruiter about my job application via text and/or SMS. I consent to the terms.", "rselect", { cat: "std", key: "textOptIn" });
+is("Do you opt-in to receive WhatsApp messages from Stripe Recruiting?", "rselect", { cat: "std", key: "textOptIn" });
+is("Did you sign an agreement with your current or previous employer that included any restrictions on future employment, such as non-compete or non-solicitation?", "rselect", { cat: "std", key: "nonCompete" });
+is("If hired by MetroStar, do you intend to maintain or take on other employment, consulting, freelance work, or a business?", "rselect", { cat: "std", key: "otherEmployment" });
+is("Please list any accommodations or adjustments you may need during the recruitment process.", "textarea", { cat: "std", key: "accommodationsText" });
+is("Do you require any accommodations to participate in the interview process?", "radio", { cat: "std", key: "accommodations" });
+is("Security Clearance", "rselect", { cat: "std", key: "clearance" });
+is("Are you able to meet the requirements to obtain a Secret clearance? NOTE: This includes US citizenship.", "rselect", { cat: "std", key: "clearanceEligible" });
+is("Please confirm you have read the terms of our Applicant Privacy Policy.", "rselect", { cat: "never" });
+is("Are you legally authorized to work in the country where this position is based?", "rselect", { cat: "std", key: "workAuth" });
+
+check("kit answers for the new questions", () => {
+  const A = { accommodations: "no", citizen: "no", clearance: "no", textOptIn: "no" };
+  assert.equal(R.answerFor({ cat: "std", key: "accommodationsText" }, {}, A), "None");
+  assert.equal(R.answerFor({ cat: "std", key: "clearanceEligible" }, {}, A), "no");
+  assert.equal(R.answerFor({ cat: "std", key: "clearanceEligible" }, {}, { citizen: "yes" }), "");
+  assert.equal(R.answerFor({ cat: "std", key: "clearanceEligible" }, {}, { clearance: "yes" }), "yes");
+  assert.equal(R.answerFor({ cat: "std", key: "textOptIn" }, {}, A), "no");
+  assert.ok(R.alternatives({ cat: "std", key: "clearance" }, "no").includes("None"));
+});
+
+check("salary when Onward doesn't know the job", () => {
+  assert.equal(R.fallbackSalary({ salaryFallback: "110k" }), "110000");
+  assert.equal(R.fallbackSalary({ salaryFallback: "$125,000" }), "125000");
+  assert.equal(R.fallbackSalary({}), "");
+});
+
+check("one option for authorization and sponsorship together", () => {
+  const nc = ["Yes, and I will not require employer sponsorship.", "Yes, but I may require employer sponsorship in the future.",
+    "Yes, through a current employer-sponsored visa or permit.", "No, I would require employer sponsorship."];
+  assert.equal(R.combinedAuth(nc, { workAuth: "yes", sponsorNow: "no", sponsorFuture: "yes" }), nc[1]);
+  assert.equal(R.combinedAuth(nc, { workAuth: "yes", sponsorNow: "no", sponsorFuture: "no" }), nc[0]);
+  assert.equal(R.combinedAuth(nc, { workAuth: "no", sponsorNow: "yes", sponsorFuture: "yes" }), nc[3]);
+  assert.equal(R.combinedAuth(["Yes", "No"], { workAuth: "yes" }), "", "plain yes/no lists use the plain answer");
+  assert.equal(R.combinedAuth(nc, {}), "", "nothing saved, nothing picked");
+});
 
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

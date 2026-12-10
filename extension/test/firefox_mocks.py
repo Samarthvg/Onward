@@ -134,12 +134,18 @@ def fake_helper():
 
         do_POST = do_GET
 
+    class Exclusive(http.server.ThreadingHTTPServer):
+        allow_reuse_address = False     # on Windows, reuse would let two servers share the port
+
     try:
-        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), Helper)
+        httpd = Exclusive(("127.0.0.1", HELPER_PORT), Helper)
     except OSError:
-        sys.exit("Something is using port 8765, probably Onward itself. Quit it, then run this again.")
+        sys.exit(f"Something is using port {HELPER_PORT}. Free it, then run this again.")
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd
+
+
+HELPER_PORT = 8796      # the stand-in app's port; the real one (8765) is never used
 
 
 def test_copy() -> Path:
@@ -162,6 +168,12 @@ def test_copy() -> Path:
       });
     """, encoding="utf-8")
     (dst / "manifest.json").write_text(json.dumps(m, indent=1), encoding="utf-8")
+    # The copy talks to the stand-in app on its own port, so a running Onward is never reached.
+    bg = dst / "src" / "background.js"
+    src = bg.read_text(encoding="utf-8")
+    real = 'const HELPER = "http://127.0.0.1:8765";'
+    assert real in src, "background.js no longer names the app's address as the test expects"
+    bg.write_text(src.replace(real, f'const HELPER = "http://127.0.0.1:{HELPER_PORT}";'), encoding="utf-8")
     return dst
 
 

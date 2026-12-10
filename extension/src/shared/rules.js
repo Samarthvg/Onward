@@ -33,7 +33,17 @@
     ["relocate", "Are you willing to relocate?", YES_NO],
     ["over18", "Are you at least 18 years old?", YES_NO],
     ["hearAbout", "How did you hear about this job? (e.g. LinkedIn)", null],
+    ["salaryPoint", "Desired salary, taken from the posting's pay range", ["", "low", "mid", "high"]],
+    ["salaryFallback", "Desired yearly salary when the posting shows no range (e.g. 110000)", null],
+    ["textOptIn", "Get text, SMS or WhatsApp messages from employers (updates, promotions)?", YES_NO],
+    ["nonCompete", "Have you signed a non-compete or non-solicitation agreement?", YES_NO],
+    ["otherEmployment", "Will you keep other jobs, freelance or consulting work if hired?", YES_NO],
+    ["accommodations", "Do you need accommodations during the hiring process?", YES_NO],
+    ["clearance", "Do you hold an active US security clearance?", YES_NO],
   ];
+  // How the Apply kit shows each choice.
+  const CHOICE_LABELS = { "": "Ask me each time", yes: "Yes", no: "No",
+    low: "Low end of the range", mid: "Middle of the range", high: "High end of the range" };
 
   const DECLINE = "decline";
   const EEO_ANSWERS = [
@@ -166,6 +176,8 @@
     // consent or attestation that mentions them stays the user's to answer.
     const eeo = !CONSENT.test(t) && eeoKey(t);
     if (eeo) return { cat: "eeo", key: eeo };
+    const kit = kitQuestion(t, kind);
+    if (kit) return kit;
     if (NEVER.test(t) || (!t && NEVER.test(a))) return { cat: "never", why: "answer this yourself" };
     // A generic label ("Please check one of the boxes below") is named by its options.
     const byOptions = options && options.length && !CONSENT.test(t) ? eeoKey(normQ(options.join(" ")), true) : null;
@@ -233,6 +245,63 @@
       if (p) return p;
     }
     return { cat: "custom", writing };
+  }
+
+  /* Questions the Apply kit answers that would otherwise be the user's alone:
+   * desired salary, messaging opt-ins, non-competes, other work, hiring
+   * accommodations and security clearances. */
+  function kitQuestion(t, kind) {
+    const textual = TEXT_KINDS.has(kind) || kind === "textarea";
+    if (/\b(desired|expected|target|requested)\b.{0,30}\b(salary|compensation|pay)\b|\bsalary (expectation|requirement)s?\b|\bcompensation (expectation|requirement)s?\b/.test(t)
+        && textual && !/hourly|per hour/.test(t)) {
+      return { cat: "std", key: "salary", mode: "text" };
+    }
+    if (/\b(text messages?|texts|sms|whats ?app)\b/.test(t) || /\b(promotional|marketing) (messages|emails?|communications?)\b/.test(t)) {
+      return { cat: "std", key: "textOptIn", mode: "yesno" };
+    }
+    if (/non ?compete|non ?solicit|restrictions? on (your )?future employment|restrictive covenant/.test(t)) {
+      return { cat: "std", key: "nonCompete", mode: "yesno" };
+    }
+    if (/(other|outside|additional|secondary) (employment|jobs?|work)|freelanc|moonlight|second job/.test(t)) {
+      return { cat: "std", key: "otherEmployment", mode: "yesno" };
+    }
+    if (/accommodations?|adjustments? (you may need|during the (recruit|interview|hiring|application))/.test(t) && !/housing|travel|relocat/.test(t)) {
+      return { cat: "std", key: textual ? "accommodationsText" : "accommodations", mode: textual ? "text" : "yesno" };
+    }
+    if (/\bclearance\b/.test(t)) {
+      // "Can you obtain a Secret clearance? (requires US citizenship)" is answered by citizenship.
+      if (/obtain|get a|eligible (for|to)|able to (get|obtain|meet)|requirements to/.test(t)) return { cat: "std", key: "clearanceEligible", mode: "yesno" };
+      if (!textual) return { cat: "std", key: "clearance", mode: "yesno" };
+    }
+    return null;
+  }
+
+  /* One choice that answers authorization and sponsorship together ("Yes, but
+   * I may require employer sponsorship in the future."), picked from the
+   * standard answers. "" when the options aren't of that kind or none fits. */
+  function combinedAuth(options, answers) {
+    answers = answers || {};
+    const auth = answers.workAuth, now = answers.sponsorNow, later = answers.sponsorFuture;
+    if (!["yes", "no"].includes(auth) || !(options || []).some((o) => /sponsor|\bvisa\b|permit/i.test(o))) return "";
+    const fits = (o) => {
+      const t = normQ(o);
+      const says = /^yes\b/.test(t) ? "yes" : /^no\b/.test(t) ? "no" : "";
+      if (says !== auth) return false;
+      if (!/sponsor|\bvisa\b|permit/.test(t)) return now === "no" && later === "no";
+      if (/\b(not|won t|will not|never|no longer|without)\b.{0,30}(sponsor|visa)/.test(t)) return now === "no" && later === "no";
+      if (/through (a |my )?current|currently (hold|on|have)/.test(t)) return false;
+      if (/future|later|eventually|may require|will require .{0,20}future/.test(t)) return now === "no" && later === "yes";
+      return now === "yes";
+    };
+    return (options || []).find(fits) || "";
+  }
+
+  /** The kit's salary for a job Onward doesn't know: digits only ("110k" is 110000). */
+  function fallbackSalary(answers) {
+    const raw = String((answers || {}).salaryFallback || "").toLowerCase().replace(/,/g, "");
+    let v = parseFloat(raw.replace(/[^\d.]/g, "")) || 0;
+    if (v > 0 && v < 1000) v *= 1000;
+    return v ? String(Math.round(v)) : "";
   }
 
   function profileKey(s, kind) {
@@ -330,6 +399,12 @@
         if (n === "yes" || f === "yes") return "yes";
         if (n === "no" && f === "no") return "no";
         return "";
+      }
+      if (cls.key === "accommodationsText") return answers.accommodations === "no" ? "None" : "";
+      if (cls.key === "clearanceEligible") {
+        // A clearance needs US citizenship; someone who holds one already qualifies.
+        if (answers.clearance === "yes") return "yes";
+        return answers.citizen === "no" ? "no" : "";
       }
       return String(answers[cls.key] || "").trim();
     }
@@ -598,6 +673,8 @@
       const full = st && US_STATES[st.toUpperCase()];
       if (city && full) out.push(`${city}, ${full}, United States`, `${city}, ${full}`, `${city}, ${st.toUpperCase()}, USA`);
     }
+    // "None" is how a clearance list says no.
+    if (cls.key === "clearance" && v === "no") out.push("None", "No clearance", "Not applicable", "N/A");
     if (cls.transform === "state") {
       const abbr = Object.keys(US_STATES).find((k) => US_STATES[k] === value);
       if (abbr) out.push(abbr);
@@ -819,7 +896,7 @@
 
   root.JR = root.JR || {};
   root.JR.rules = {
-    PROFILE_FIELDS, STANDARD_ANSWERS, EEO_ANSWERS, DECLINE, DEFAULT_ANSWERS, DEFAULT_PROFILE, DEFAULT_SETTINGS,
+    PROFILE_FIELDS, STANDARD_ANSWERS, CHOICE_LABELS, combinedAuth, fallbackSalary, EEO_ANSWERS, DECLINE, DEFAULT_ANSWERS, DEFAULT_PROFILE, DEFAULT_SETTINGS,
     US_STATES, CHOICE_KINDS, TEXT_KINDS, clean, normQ, classify, place, answerFor, pickOption, asText, alternatives, DECLINE_RE, historyField,
     companyKey, sameCompany, companyNames, namesIn, mentions, savedAnswerUse, languageList, relevantEntries, skillKey, sameSkill, splitSkills, skillSearchTerms, skillsForPosting,
   };

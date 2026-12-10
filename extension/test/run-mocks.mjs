@@ -338,21 +338,22 @@ await test("panel offers the next job in the list, in the same tab", async (page
 });
 
 await test("dashboard: Apply remembers the list from that job down", async (page) => {
-  // The edited template with the running app's current jobs; every write is intercepted.
-  const served = await fetch("http://127.0.0.1:8765/").then((r) => (r.ok ? r.text() : ""), () => "");
-  const m = served.match(/const DATA = (.*?);\r?\n/s);
-  if (!m) { console.log("  (skipped: Onward isn't running)"); return; }
+  // The edited template with made-up jobs (fixtures/dashboard-data.json). Nothing reaches the
+  // real app on this computer: the page is served here and every request it makes is answered here.
+  const data = readFileSync(new URL("./fixtures/dashboard-data.json", import.meta.url), "utf8");
   const tpl = readFileSync(new URL("../../dashboard_template.html", import.meta.url), "utf8");
-  const page_ = tpl.replace("/*__DATA__*/null", m[1]);
+  // Posted in the last few hours, so the page's default time filter keeps them.
+  const fixture = JSON.parse(data), now = Date.now() / 1000;
+  fixture.meta.generated = now;
+  fixture.jobs.forEach((j, n) => { j.posted_at = j.first_seen = now - (n + 1) * 3600; j.repost = { first: j.first_seen, times: 1 }; });
+  const page_ = tpl.replace("/*__DATA__*/null", JSON.stringify(fixture).replace(/<\//g, "<\\/"));
   let sent = null;
   await page.route(/^http:\/\/127\.0\.0\.1:8765\//, (r) => {
     const req = r.request();
     if (req.method() === "GET" && new URL(req.url()).pathname === "/") return r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: page_ });
-    if (req.method() !== "GET") {
-      if (req.url().endsWith("/api/apply/list")) sent = JSON.parse(req.postData() || "{}");
-      return r.fulfill({ status: 200, contentType: "application/json", body: "{}" });
-    }
-    return r.continue();
+    if (req.method() !== "GET" && req.url().endsWith("/api/apply/list")) sent = JSON.parse(req.postData() || "{}");
+    // The page works without the helper's answers; a 404 is what it sees when one isn't there.
+    return r.fulfill({ status: req.method() === "GET" ? 404 : 200, contentType: "application/json", body: req.method() === "GET" ? '{"error":"not in this test"}' : "{}" });
   });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));

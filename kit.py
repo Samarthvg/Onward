@@ -13,6 +13,7 @@ the resume folder as dashboard.json.
 
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -132,6 +133,27 @@ def with_country(profile: dict) -> dict:
     if st.upper() in US_STATES or st.lower() in _STATE_NAMES:
         return {**profile, "country": "United States"}
     return profile
+
+
+def desired_salary(pay_min, pay_max, answers: dict) -> str:
+    """The yearly salary to ask for at one job: the low end, middle or high end
+    of the range its posting states, as the Apply kit says, rounded to the
+    thousand; the kit's own figure when the posting states none; "" when
+    neither is set."""
+    point = str((answers or {}).get("salaryPoint") or "")
+    nums = sorted(float(x) for x in (pay_min, pay_max) if isinstance(x, (int, float)) and x > 0)
+    if point in ("low", "mid", "high") and nums:
+        lo, hi = nums[0], nums[-1]
+        v = {"low": lo, "mid": (lo + hi) / 2, "high": hi}[point]
+        return str(int(round(v / 1000) * 1000))
+    digits = re.sub(r"[^\d.]", "", str((answers or {}).get("salaryFallback") or "").replace(",", ""))
+    try:
+        v = float(digits) if digits else 0
+    except ValueError:
+        return ""
+    if 0 < v < 1000:            # "120" meant thousands
+        v *= 1000
+    return str(int(v)) if v else ""
 
 
 def state() -> dict:

@@ -207,11 +207,13 @@ def job_by_url(page_url: str) -> dict | None:
         if "apply_url" not in cols:
             return None
         desc = "description" if "description" in cols else "''"
-        row = conn.execute(f"SELECT company, title, {desc}, url, key FROM jobs WHERE apply_url IN "
+        pay = "pay_min, pay_max" if {"pay_min", "pay_max"} <= cols else "NULL, NULL"
+        row = conn.execute(f"SELECT company, title, {desc}, url, key, {pay} FROM jobs WHERE apply_url IN "
                            f"({','.join('?' * len(cands))}) LIMIT 1", cands).fetchone()
     finally:
         conn.close()
-    return {"company": row[0], "title": row[1], "description": row[2] or "", "url": row[3], "key": row[4]} if row else None
+    return {"company": row[0], "title": row[1], "description": row[2] or "", "url": row[3], "key": row[4],
+            "pay_min": row[5], "pay_max": row[6]} if row else None
 
 
 def job_keywords(page_url: str) -> dict:
@@ -1923,7 +1925,8 @@ class Handler(BaseHTTPRequestHandler):
         p = PREP.prepared(job["key"]) or {"state": None, "choice": "master", "pdf": None, "answers": []}
         pdf = p.pop("pdf") or master_pdf(PREP.master_for(job_roles(job["key"])), wait=False)
         return self._json(200, {"job": {"key": job["key"], "company": job["company"], "title": job["title"]},
-                                **p, "resume": attached(pdf, resume_file_name(job["company"])) if pdf else None})
+                                **p, "resume": attached(pdf, resume_file_name(job["company"])) if pdf else None,
+                                "salary": kit.desired_salary(job.get("pay_min"), job.get("pay_max"), kit.value("answers"))})
 
     def _resume_entries(self, page_url: str):
         """Work history and education from the master resume behind the job

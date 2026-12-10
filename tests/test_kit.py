@@ -281,3 +281,19 @@ class FilledInTests(unittest.TestCase):
                                             [{"id": "0", "kind": "text", "question": "On-site in Reston?"}], "", standard=lines)
         self.assertIn("STANDARD ANSWERS (the applicant's own)\nLegally authorized", material)
         self.assertNotIn("Male", material)
+
+
+class SalaryTests(unittest.TestCase):
+    def test_from_the_postings_range(self):
+        import kit
+        self.assertEqual(kit.desired_salary(120000, 160000, {"salaryPoint": "low"}), "120000")
+        self.assertEqual(kit.desired_salary(120000, 161000, {"salaryPoint": "mid"}), "140000")
+        self.assertEqual(kit.desired_salary(120000, 160000, {"salaryPoint": "high"}), "160000")
+        self.assertEqual(kit.desired_salary(130000, None, {"salaryPoint": "high"}), "130000", "one end is the range")
+
+    def test_without_a_range(self):
+        import kit
+        self.assertEqual(kit.desired_salary(None, None, {"salaryPoint": "mid", "salaryFallback": "$110,000"}), "110000")
+        self.assertEqual(kit.desired_salary(None, None, {"salaryFallback": "115k"}), "115000")
+        self.assertEqual(kit.desired_salary(120000, 160000, {"salaryFallback": "115000"}), "115000", "no point picked: the kit's figure")
+        self.assertEqual(kit.desired_salary(None, None, {"salaryPoint": "mid"}), "", "nothing to go on: left for the user")
