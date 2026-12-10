@@ -67,13 +67,18 @@ CREATE TABLE IF NOT EXISTS autoapply_fit (
 # Sites whose forms the extension fills (its manifest's host permissions).
 SUPPORTED = re.compile(r"^https://(?:[\w-]+\.)*(?:greenhouse\.io|lever\.co|ashbyhq\.com|myworkdayjobs\.com|"
                        r"myworkdaysite\.com)/", re.I)
+# Workday's ".../apply" opens a page asking how to apply (with a resume, manually, from
+# a past application), and the posting itself (".../job/<place>/<title>") has an Apply
+# button; ".../apply/applyManually" is the form itself.
+WORKDAY_START = re.compile(r"^(https://[^/?#]+\.(?:myworkdayjobs|myworkdaysite)\.com/[^?#]*?/apply)/?(?=[?#]|$)", re.I)
+WORKDAY_POSTING = re.compile(r"^(https://[^/?#]+\.(?:myworkdayjobs|myworkdaysite)\.com/(?!(?:[^?#]*/)?wday/cxs/)[^?#]*/job/[^?#]+?)/?(?=[?#]|$)", re.I)
 DONE = ("submitted", "confirmed", "unconfirmed", "stopped")     # count toward the day's applications
 ACTIVE = ("open", "running")
 STALE = 15 * 60             # a run with no report for this long has stopped
 MAX_TRIES = 2               # runs that ended in error or timeout before a job is left to the user
 SOURCES_CHECKED = {"ai", "saved", "prepared"}       # answers written for the form, as opposed to kit values
 
-FIT_RULES = """You decide whether a job applicant should apply to one posting, before an application is sent for them automatically. Read the posting against the applicant's resume and what they're looking for. Say "skip" when the posting clearly doesn't fit: it asks for years of experience or a seniority they don't have, needs a security clearance or citizenship they don't have, needs sponsorship they need but the posting refuses, is in a place they didn't ask for, or is not the kind of role they want. Say "unsure" when it might fit but something important is unclear. Otherwise say "apply". Give the main reasons as short phrases."""
+FIT_RULES = """You decide whether a job applicant should apply to one posting, before an application is sent for them automatically. Read the posting against the applicant's resume and what they're looking for. Say "skip" when the posting clearly doesn't fit: it asks for years of experience or a seniority they don't have, needs a security clearance or citizenship they don't have, needs sponsorship they need but the posting refuses, is in a place they didn't ask for, or is not the kind of role they want. Use ABOUT THE APPLICANT for where they live, their work authorization, sponsorship and citizenship: a role in another city fits someone willing to relocate, and a role needing a clearance or US citizenship doesn't fit someone who isn't a US citizen. Say "unsure" when it might fit but something important is unclear. Otherwise say "apply". Give the main reasons as short phrases."""
 
 FIT_SCHEMA = {
     "type": "object",
@@ -101,6 +106,16 @@ def supported(url: str) -> bool:
     return bool(SUPPORTED.match(url or ""))
 
 
+def form_url(url: str) -> str:
+    """The address that opens the application form itself."""
+    url = url or ""
+    if WORKDAY_START.match(url):
+        return WORKDAY_START.sub(r"\1/applyManually", url, count=1)
+    if "/apply" not in url.split("?")[0].lower():
+        return WORKDAY_POSTING.sub(r"\1/apply/applyManually", url, count=1)
+    return url
+
+
 def _int(v) -> int:
     try:
         return max(0, int(v or 0))
@@ -119,10 +134,11 @@ class AutoApply:
 
     def __init__(self, connect: Callable, store: config.Store, prep, context_for: Callable,
                  ask: Callable, backend: Callable[[], str], log: Callable[[str], None] = print,
-                 has_password: Callable[[], bool] = lambda: False):
+                 has_password: Callable[[], bool] = lambda: False, applicant: Callable[[], str] = lambda: ""):
         self.connect, self.store, self.prep = connect, store, prep
         self.context_for, self.ask, self.backend, self.log = context_for, ask, backend, log
         self.has_password = has_password
+        self.applicant = applicant      # where they live and their standard answers, as lines
 
     # ------------------------------------------------------------ settings
 
@@ -199,7 +215,7 @@ class AutoApply:
         material = (f"JOB: {it['title']} at {it['company']}, {it.get('location') or ''}\n\n"
                     f"WHAT THE APPLICANT IS LOOKING FOR\n" + "\n".join(
                         f"- {r['name']}: levels {', '.join(r.get('seniority') or [])}; visa {json.dumps(r.get('visa') or {})}"
-                        for r in wants) + f"\n\nRESUME\n{ctx.record[:12000]}\n\nJOB POSTING\n{ctx.jd[:15000]}")
+                        for r in wants) + self._about() + f"\n\nRESUME\n{ctx.record[:12000]}\n\nJOB POSTING\n{ctx.jd[:15000]}")
         try:
             raw, _, _ = self.ask(self.backend(), FIT_RULES, material, FIT_SCHEMA, "fit")
         except Exception as e:      # a model that's down leaves the job for later, never applies blindly
@@ -208,6 +224,14 @@ class AutoApply:
         verdict = (raw or {}).get("verdict")
         reasons = [str(r)[:200] for r in (raw or {}).get("reasons") or []][:6]
         return (verdict if verdict in ("apply", "skip", "unsure") else "unsure"), reasons
+
+    def _about(self) -> str:
+        try:
+            about = (self.applicant() or "").strip()
+        except Exception as e:      # the fit check still runs, just with less to go on
+            self.log(f"autoapply: couldn't read the applicant's details: {e}")
+            about = ""
+        return f"\n\nABOUT THE APPLICANT\n{about}" if about else ""
 
     # ------------------------------------------------------------ runs
 
@@ -241,7 +265,7 @@ class AutoApply:
                     self._record(conn, it, "held", now, s, ["unsure the posting fits: " + "; ".join(reasons)])
                     continue
                 run_id = self._record(conn, it, "open", now, s, [])
-                return {"enabled": True, "run_id": run_id, "key": it["key"], "apply_url": it["apply_url"],
+                return {"enabled": True, "run_id": run_id, "key": it["key"], "apply_url": form_url(it["apply_url"]),
                         "mode": "live" if s["live"] else "dry", "attest": bool(s["attest"]),
                         "accounts": bool(s["accounts"]), "company": it["company"], "title": it["title"]}
             return {"enabled": True, "wait": "nothing ready to apply to"}
@@ -391,8 +415,9 @@ class AutoApply:
         now = time.time() if now is None else now
         conn = self.connect()
         try:
-            rows = conn.execute("SELECT run_id FROM autoapply_runs WHERE started >= ? ORDER BY started DESC LIMIT 300",
-                                (now - days * 86400,)).fetchall()
+            # Postings the fit check passed over aren't shown: there's nothing to do about them.
+            rows = conn.execute("SELECT run_id FROM autoapply_runs WHERE started >= ? AND state != 'skipped' "
+                                "ORDER BY started DESC LIMIT 300", (now - days * 86400,)).fetchall()
             runs = [self._run(conn, r[0]) for r in rows]
             today = self.done_today(conn, now)
         finally:

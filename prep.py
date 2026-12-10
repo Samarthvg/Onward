@@ -669,11 +669,12 @@ class Preparer:
         if not self.reserve(conn, s["daily_cap"]):
             notes.append("daily model run limit reached, so questions are drafted when you open the form")
             return []
-        prof = kit.value("profile")
+        prof = kit.with_country(kit.value("profile"))
         # Short ids for the model; positions map them back.
         batch = [{**q, "id": str(i), "context": ""} for i, q in enumerate(qs)]
         try:
-            got = tailor.answer_questions(master, meta, prof, batch, jd, self.store.section("tailoring")["draft_backend"])
+            got = tailor.answer_questions(master, meta, prof, batch, jd, self.store.section("tailoring")["draft_backend"],
+                                          standard=tailor.standard_answers(kit.value("answers")))
         except tailor.BackendError as e:
             notes.append(f"drafting answers failed: {e}")
             return []

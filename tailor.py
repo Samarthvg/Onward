@@ -786,6 +786,11 @@ ANSWERS_RULES = """You fill in the remaining questions on one job application, a
 
 Rules
 1. Never invent experience, employers, projects, numbers, skills, awards, dates, interests or personal details. Use only what the resume, the profile and ABOUT THE APPLICANT say, plus plain inferences from them (someone living in Boston is not a California resident; a May 2026 graduate can start around June 2026; someone whose resume doesn't list this company has not worked there).
+   - STANDARD ANSWERS are the applicant's own and settle any question they cover, however it's worded: work authorization, sponsorship now or later, citizenship, relocation, age.
+   - Where they live is the PROFILE's city, state and country; use it for location questions.
+   - Someone willing to relocate can work on-site or hybrid at the posting's location and can relocate for it.
+   - Degree requirements: compare with the PROFILE's degree and major (a Master's in Computer Science meets "a Bachelor's or higher in Computer Science or a related field").
+   - Opting in to marketing, text messages or WhatsApp from the company: answer no.
 2. If the answer depends on something only the applicant knows and the resume and profile don't settle it (offer deadlines, family ties to employees, consent to recordings or data sharing, legal declarations), return an empty answer so the applicant answers it.
 3. Choice questions: "answer" must be copied exactly from that question's options, or empty. For "multi" questions put every option that applies in "choices" (exact option text) and leave "answer" empty. Otherwise leave "choices" empty.
 4. Short text questions get short answers (a date, a year, a name, a few words). Open questions get a specific answer: about 80 to 150 words unless the question asks for less, and never more than its character limit. First person; no greeting, no headings. Write open answers by the voice rules below. {kinds}
@@ -804,12 +809,43 @@ ANSWERS_SCHEMA = {
     "additionalProperties": False,
 }
 
+# The Apply kit's standard answers, as plain statements. Demographic answers are
+# left out: they're the applicant's to give and never shape another answer.
+STANDARD_LINES = {
+    "workAuth": ("Legally authorized to work in the US", None),
+    "authUnrestricted": ("Authorized to work in the US for any employer without restrictions", None),
+    "sponsorNow": ("Needs visa sponsorship now", None),
+    "sponsorFuture": ("Will need visa sponsorship in the future", None),
+    "workAuthText": ("Work authorization, in their words", "text"),
+    "sponsorshipText": ("Sponsorship, in their words", "text"),
+    "citizen": ("US citizen", None),
+    "relocate": ("Willing to relocate", None),
+    "over18": ("18 or older", None),
+    "hearAbout": ("Where they usually hear about jobs", "text"),
+}
+
+
+def standard_answers(answers: dict) -> str:
+    """The standard answers as lines for a prompt."""
+    out = []
+    for key, (label, kind) in STANDARD_LINES.items():
+        v = str((answers or {}).get(key) or "").strip()[:300]
+        if not v:
+            continue
+        if kind is None:
+            if v.lower() not in ("yes", "no"):
+                continue
+            v = v.lower()
+        out.append(f"{label}: {v}")
+    return "\n".join(out)
+
+
 PROFILE_FOR_ANSWERS = ("firstName", "lastName", "preferredName", "city", "state", "country", "company", "currentTitle",
                        "school", "degree", "major", "gradDate", "languages", "linkedin", "github", "portfolio")
 
 
 def answers_prompt(master_tex: str, job: dict, profile: dict, questions: list[dict], jd: str,
-                   entries: str = "") -> tuple[str, str]:
+                   entries: str = "", standard: str = "") -> tuple[str, str]:
     """(instructions, material) for answering several questions at once."""
     v = voice_settings()
     prof = "\n".join(f"{k}: {str(profile.get(k, '')).strip()}" for k in PROFILE_FOR_ANSWERS if str(profile.get(k, "")).strip())
@@ -827,7 +863,10 @@ def answers_prompt(master_tex: str, job: dict, profile: dict, questions: list[di
     parts = [f"JOB: {job.get('title', '')} at {job.get('company', '')}"]
     if jd.strip():
         parts.append(f"JOB POSTING\n{jd.strip()[:15000]}")
-    parts += [f"PROFILE\n{prof}", f"RESUME\n{rt.plain(master_tex)}"]
+    parts.append(f"PROFILE\n{prof}")
+    if standard.strip():
+        parts.append(f"STANDARD ANSWERS (the applicant's own)\n{standard.strip()}")
+    parts.append(f"RESUME\n{rt.plain(master_tex)}")
     _entries_block(parts, entries)
     _about_and_samples(parts, v)
     parts.append("QUESTIONS\n" + "\n".join(qs))
@@ -839,14 +878,14 @@ def _total(costs: list[float]) -> float | None:
 
 
 def answer_questions(master_tex: str, job: dict, profile: dict, questions: list[dict], jd: str, backend: str,
-                     entries: str = "") -> dict:
+                     entries: str = "", standard: str = "") -> dict:
     """Answers for several application questions in one model call."""
     if backend not in DRAFT_BACKENDS:
         raise BackendError(f"Answering questions can't use {backend}.")
     if not questions:
         return {"answers": [], "backend": backend, "model": "", "seconds": 0, "cost": None}
     started = time.time()
-    instructions, material = answers_prompt(master_tex, job, profile, questions, jd, entries)
+    instructions, material = answers_prompt(master_tex, job, profile, questions, jd, entries, standard)
     raw, model, cost = ask(backend, instructions, material, ANSWERS_SCHEMA, "answers", questions=len(questions))
     costs = [cost] if cost is not None else []
     byid = {str(q["id"]): q for q in questions}

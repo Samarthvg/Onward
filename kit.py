@@ -109,6 +109,31 @@ def location(profile: dict) -> str:
     return ", ".join(x for x in (str(profile.get("city") or "").strip(), str(profile.get("state") or "").strip()) if x)
 
 
+US_STATES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California", "CO": "Colorado",
+    "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia", "FL": "Florida", "GA": "Georgia",
+    "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois", "IN": "Indiana", "IA": "Iowa", "KS": "Kansas",
+    "KY": "Kentucky", "LA": "Louisiana", "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan",
+    "MN": "Minnesota", "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York", "NC": "North Carolina",
+    "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon", "PA": "Pennsylvania",
+    "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota", "TN": "Tennessee", "TX": "Texas",
+    "UT": "Utah", "VT": "Vermont", "VA": "Virginia", "WA": "Washington", "WV": "West Virginia",
+    "WI": "Wisconsin", "WY": "Wyoming", "PR": "Puerto Rico",
+}
+_STATE_NAMES = {n.lower() for n in US_STATES.values()}
+
+
+def with_country(profile: dict) -> dict:
+    """The profile with its country filled in when it's left empty and the state is a US state."""
+    if str(profile.get("country") or "").strip():
+        return profile
+    st = str(profile.get("state") or "").strip()
+    if st.upper() in US_STATES or st.lower() in _STATE_NAMES:
+        return {**profile, "country": "United States"}
+    return profile
+
+
 def state() -> dict:
     """{key: {"value": ..., "at": ms}} for the keys that are saved."""
     with LOCK:

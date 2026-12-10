@@ -172,7 +172,7 @@
 
   async function setRSelect(q, values, cls) {
     const ctl = q.el.closest(".select__control") || (q.container && q.container.querySelector("[class*='control']")) || q.el;
-    clickSeq(ctl);
+    await openRSelect(q, ctl);
     // A place search's top hit for "Boston, MA" is the right Boston.
     const r = await chooseFrom(q, values, () => listboxOf(q), { search: searchTerm(values[0]), allowFirst: !!(cls && cls.key === "location" && !cls.transform) });
     await sleep(80);
@@ -184,6 +184,19 @@
     }
     const now = getRSelect(q);
     return now ? { ok: true, chosen: now } : { ok: false, why: "the page didn't accept the choice" };
+  }
+
+  /* react-select opens its menu from its focus handler after a mousedown. A tab
+   * in the background (auto-apply opens runs that way) fires no focus events,
+   * so stand in for focus, then press ArrowDown, which opens it without focus. */
+  async function openRSelect(q, ctl) {
+    const open = () => { const l = listboxOf(q); return l && optionNodes(l).length ? l : null; };
+    clickSeq(ctl);
+    if (await waitFor(open, 250)) return;
+    focusIn(q.el);
+    if (await waitFor(open, 250)) return;
+    key(q.el, "ArrowDown");
+    await waitFor(open, 400);
   }
 
   function searchTerm(v) {

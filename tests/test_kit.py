@@ -261,3 +261,23 @@ class AccountTests(ServerBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilledInTests(unittest.TestCase):
+    def test_country_from_a_us_state(self):
+        import kit
+        self.assertEqual(kit.with_country({"city": "Boston", "state": "MA"})["country"], "United States")
+        self.assertEqual(kit.with_country({"state": "Massachusetts", "country": ""})["country"], "United States")
+        self.assertEqual(kit.with_country({"state": "MA", "country": "Canada"})["country"], "Canada")
+        self.assertNotIn("country", kit.with_country({"state": "Ontario"}))
+
+    def test_standard_answers_as_lines(self):
+        import tailor
+        lines = tailor.standard_answers({"workAuth": "yes", "sponsorFuture": "Yes", "citizen": "no", "relocate": "maybe",
+                                         "workAuthText": "F-1 OPT, eligible for STEM extension", "eeoGender": "Male"})
+        self.assertEqual(lines, "Legally authorized to work in the US: yes\nWill need visa sponsorship in the future: yes\n"
+                                "Work authorization, in their words: F-1 OPT, eligible for STEM extension\nUS citizen: no")
+        _, material = tailor.answers_prompt("", {"title": "SWE", "company": "Acme"}, {"city": "Boston"},
+                                            [{"id": "0", "kind": "text", "question": "On-site in Reston?"}], "", standard=lines)
+        self.assertIn("STANDARD ANSWERS (the applicant's own)\nLegally authorized", material)
+        self.assertNotIn("Male", material)

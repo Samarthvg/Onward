@@ -142,9 +142,16 @@ def answer_context(key: str, job: dict) -> answer_check.Context:
                              tuple(tailor.voice_settings()["banned_phrases"]))
 
 
+def applicant_lines() -> str:
+    """Where the applicant lives and their standard answers, for the fit check."""
+    prof = kit.with_country(kit.value("profile"))
+    where = ", ".join(str(prof.get(k) or "").strip() for k in ("city", "state", "country") if str(prof.get(k) or "").strip())
+    return "\n".join(x for x in ((f"Lives in: {where}" if where else ""), tailor.standard_answers(kit.value("answers"))) if x)
+
+
 AUTO = autoapply.AutoApply(db, STORE, PREP, answer_context, lambda *a, **k: tailor.ask(*a, **k),
                            lambda: STORE.section("tailoring")["draft_backend"], log,
-                           has_password=lambda: ai.key_status(ACCOUNT_SECRET)["saved"])
+                           has_password=lambda: ai.key_status(ACCOUNT_SECRET)["saved"], applicant=applicant_lines)
 PREP.after_step = AUTO.fit_check
 # Runs radar.py. Run now works everywhere; timed runs only in the app (app.py).
 SCHEDULER = scheduler.Scheduler(STORE, log, automatic=False)
@@ -458,6 +465,8 @@ def kit_payload() -> dict:
     app isn't running."""
     st = kit.state()
     prof = st.get("profile")
+    if prof:
+        prof = {**prof, "value": kit.with_country(prof["value"])}
     if prof and kit.location(prof["value"]):
         prof = {**prof, "value": {**prof["value"], "location": kit.location(prof["value"])}}
     out = {"profile": prof, "answers": st.get("answers"), "memory": st.get("memory"),
@@ -1041,7 +1050,8 @@ def run_draft(jid: str, params: dict) -> None:
         job = {"company": params["company"], "title": params["title"]}
         if "questions" in params:
             call = lambda: tailor.answer_questions(master, job, params["profile"], params["questions"],
-                                                   params["jd"], params["backend"], entries=params.get("entries", ""))
+                                                   params["jd"], params["backend"], entries=params.get("entries", ""),
+                                                   standard=params.get("standard", ""))
         else:
             call = lambda: tailor.draft_answer(master, job, params["question"], params["context"], params["jd"],
                                                params["backend"], params["max_chars"],
@@ -1989,10 +1999,11 @@ class Handler(BaseHTTPRequestHandler):
                               "options": [str(o)[:300] for o in (q.get("options") or [])[:200]]})
         if not questions:
             return self._err(HTTPStatus.BAD_REQUEST, "No questions to answer")
-        profile = kit.value("profile")
+        profile = kit.with_country(kit.value("profile"))
         row = job_by_url(str(data.get("url", ""))[:2000]) or {}
         params = {"backend": backend, "questions": questions,
                   "profile": {k: str(v)[:300] for k, v in profile.items() if k in tailor.PROFILE_FOR_ANSWERS},
+                  "standard": tailor.standard_answers(kit.value("answers")),
                   "company": row.get("company") or str(data.get("company", ""))[:200],
                   "title": row.get("title") or str(data.get("title", ""))[:300],
                   "jd": row.get("description") or str(data.get("jd", ""))[:30000],

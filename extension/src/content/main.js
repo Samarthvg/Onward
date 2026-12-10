@@ -756,7 +756,26 @@
       };
       if (document.readyState === "complete") start();
       else window.addEventListener("load", start, { once: true });
+    }).then(pageLive);
+  }
+
+  /* Whether the page's own scripts have taken over the form (src/page/live.js
+     answers from the page's world). No answer means there's nothing to wait for. */
+  function askLive() {
+    return new Promise((resolve) => {
+      const done = (v) => { clearTimeout(t); window.removeEventListener("message", on); resolve(v); };
+      const on = (e) => { if (e.data && typeof e.data.onwardLive === "boolean") done(e.data.onwardLive); };
+      const t = setTimeout(() => done(true), 1500);
+      window.addEventListener("message", on);
+      window.postMessage({ onwardAsk: "live" }, location.origin);
     });
+  }
+
+  /* A tab in the background runs the page's scripts late, so a server-rendered
+     form can sit there for a while before it works. */
+  async function pageLive() {
+    const end = Date.now() + 120000;
+    while (!(await askLive()) && Date.now() < end) await sleep(500);
   }
 
   for (const t of ["input", "change", "click", "keyup"]) document.addEventListener(t, onEdit, true);

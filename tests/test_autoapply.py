@@ -89,13 +89,38 @@ class ChoosingTests(Base):
     def test_a_job_not_read_yet_waits(self):
         self.assertEqual(self.auto.next_run(NOON)["wait"], "nothing ready to apply to")
 
+    def test_the_fit_check_knows_where_they_live(self):
+        seen = []
+        self.ask = lambda backend, rules, material, schema, purpose, **kw: (seen.append(material), (self.answers[purpose], "m", None))[1]
+        self.auto = autoapply.AutoApply(self.connect, self.store, self.prep, self.context, self.ask, lambda: "chatgpt",
+                                        log=lambda m: None, applicant=lambda: "Lives in: Boston, MA, United States\nUS citizen: no")
+        self.auto.fit_check(limit=1)
+        self.assertIn("ABOUT THE APPLICANT\nLives in: Boston, MA, United States\nUS citizen: no", seen[0])
+
+    def test_workday_runs_open_the_form_itself(self):
+        wd = "https://nike.wd1.myworkdayjobs.com/en-US/nke/job/Beaverton/Software-Engineer-I_R-1/apply"
+        self.assertEqual(autoapply.form_url(wd), wd + "/applyManually")
+        self.assertEqual(autoapply.form_url(wd + "/?source=x"), wd + "/applyManually?source=x")
+        posting = "https://amat.wd1.myworkdayjobs.com/External/job/Santa-ClaraCA/Software-Engineer_R2635328-1"
+        self.assertEqual(autoapply.form_url(posting), posting + "/apply/applyManually")
+        self.assertEqual(autoapply.form_url(posting + "/?q=1"), posting + "/apply/applyManually?q=1")
+        for same in (wd + "/applyManually", "https://job-boards.greenhouse.io/acme/jobs/1/apply",
+                     "https://acme.wd5.myworkdayjobs.com/External", wd + "/useMyLastApplication",
+                     "https://acme.wd1.myworkdayjobs.com/wday/cxs/acme/External/job/Boston/Engineer_R2"):
+            self.assertEqual(autoapply.form_url(same), same)
+
     def test_skipped_and_unsure_postings(self):
         self.answers["fit"] = {"verdict": "skip", "reasons": ["needs 5 years"]}
         self.auto.fit_check()
         self.assertEqual(self.auto.next_run(NOON)["wait"], "nothing ready to apply to")
-        runs = self.auto.activity(now=NOON)["runs"]
-        self.assertEqual({r["state"] for r in runs}, {"skipped"})
-        self.assertIn("needs 5 years", runs[0]["reasons"][0])
+        self.assertEqual(self.auto.activity(now=NOON)["runs"], [], "skipped postings aren't listed")
+        conn = self.auto.connect()
+        try:
+            state, reasons = conn.execute("SELECT state, reasons FROM autoapply_runs").fetchone()
+        finally:
+            conn.close()
+        self.assertEqual(state, "skipped", "but they're kept, so they aren't tried again")
+        self.assertIn("needs 5 years", reasons)
 
     def test_quiet_hours_and_the_daily_cap(self):
         self.auto.fit_check()
