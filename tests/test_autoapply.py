@@ -229,6 +229,29 @@ class ReportTests(Base):
         self.auto.result(rid, "held", got["reasons"][0])
         self.assertEqual(self.auto.activity(now=NOON)["runs"][0]["reasons"], got["reasons"])
 
+    def test_try_again(self):
+        rid = self.open_run()
+        key = self.auto.activity(now=NOON)["runs"][0]["job_key"]
+        self.auto.result(rid, "held", "a CAPTCHA")
+        self.assertNotEqual(self.auto.next_run(NOON).get("key"), key, "a held job isn't picked again on its own")
+        self.assertEqual(self.auto.retry("nope"), 0)
+        self.assertEqual(self.auto.retry(rid), 1)
+        self.assertEqual(self.auto.retry(rid), 0, "only once")
+        self.assertNotIn(rid, [r["run_id"] for r in self.auto.activity(now=NOON)["runs"]])
+
+    def test_try_again_reads_an_unsure_posting_again(self):
+        self.answers["fit"] = {"verdict": "unsure", "reasons": ["residence unclear"]}
+        self.auto.fit_check()
+        self.auto.next_run(NOON)
+        held = [r for r in self.auto.activity(now=NOON)["runs"] if r["state"] == "held"]
+        self.assertTrue(held)
+        self.assertEqual(self.auto.retry(), len(held), "with no run, every held one")
+        self.answers["fit"] = {"verdict": "apply", "reasons": ["relocates"]}
+        self.asked.clear()
+        self.auto.fit_check()
+        self.assertIn("fit", self.asked, "the posting is read again")
+        self.assertIn(self.auto.next_run(NOON)["key"], {r["job_key"] for r in held})
+
     def test_results(self):
         rid = self.open_run()
         self.assertTrue(self.auto.result(rid, "unconfirmed"))

@@ -176,7 +176,7 @@
   .auto-run p { margin: 0; }
   .auto-run .warnline { color: var(--warn); }
   .auto-run.skipped, .auto-run.timeout { opacity: .75; }
-  .auto-run > .btn { justify-self: start; }
+  .auto-run .acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .auto-answers { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 0; }
   .auto-answers dt { color: var(--muted); }
   .auto-answers dd { margin: 0; white-space: pre-line; }
@@ -721,6 +721,7 @@
           <h2 id="autoTitle">Auto-apply</h2>
           <p class="status" id="autoSub"></p>
         </div>
+        <button type="button" id="autoRetryAll" hidden>Try all again</button>
       </div>
       <ul class="auto-runs" id="autoRuns" aria-label="What auto-apply did"></ul>
     </section>
@@ -3367,6 +3368,21 @@ const AUTO_STATE = {
   error: "Stopped with an error", timeout: "Stopped",
 };
 
+// Held and failed runs can go back to auto-apply, to be picked again.
+const AUTO_RETRY = new Set(["held", "error", "timeout"]);
+
+async function retryAuto(runId, btn) {
+  btn.disabled = true;
+  try {
+    const got = await api("/api/autoapply/retry", { run_id: runId });
+    toast(got.retried === 1 ? "Auto-apply will try it again." : `Auto-apply will try ${got.retried} again.`);
+    await loadQueue();
+  } catch (e) {
+    btn.disabled = false;
+    toast(e.message, { error: true });
+  }
+}
+
 function renderAuto() {
   const a = queue.auto, box = $("autoBox");
   if (!box) return;
@@ -3375,6 +3391,9 @@ function renderAuto() {
   $("autoSub").textContent = (a.enabled ? (a.live ? "Live" : "Dry run, nothing is submitted") : "Off")
     + ` · ${a.today} of ${a.daily_cap} today`;
   const runs = a.runs || [];
+  const again = runs.filter((r) => AUTO_RETRY.has(r.state));
+  $("autoRetryAll").hidden = again.length < 2;
+  $("autoRetryAll").onclick = () => retryAuto("", $("autoRetryAll"));
   $("autoRuns").replaceChildren(...(runs.length ? runs.map((r) => {
     const answers = (r.answers || []).filter((x) => x.answer);
     const finish = ["held", "unconfirmed", "stopped"].includes(r.state);
@@ -3388,8 +3407,10 @@ function renderAuto() {
         el("dl", { class: "auto-answers" }, ...answers.flatMap((x) => [el("dt", { text: x.label }),
           el("dd", {}, x.answer, x.rewritten ? el("span", { class: "note", text: " · rewritten by the checks" }) : null,
             ...(x.problems || []).map((p) => el("span", { class: "warnline", text: " · " + p })))]))) : null,
-      finish && r.apply_url ? el("a", { class: "btn", href: r.apply_url, target: "_blank", rel: "noopener",
-        text: r.state === "stopped" ? "Open and submit it yourself ↗" : "Finish it yourself ↗" }) : null);
+      (finish && r.apply_url) || AUTO_RETRY.has(r.state) ? el("div", { class: "acts" },
+        AUTO_RETRY.has(r.state) ? el("button", { type: "button", text: "Try again", onclick: (e) => retryAuto(r.run_id, e.currentTarget) }) : null,
+        finish && r.apply_url ? el("a", { class: "btn", href: r.apply_url, target: "_blank", rel: "noopener",
+          text: r.state === "stopped" ? "Open and submit it yourself ↗" : "Finish it yourself ↗" }) : null) : null);
   }) : [el("li", { class: "empty", text: "Nothing yet. Auto-apply takes ready jobs from this queue, one at a time." })]));
 }
 

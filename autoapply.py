@@ -74,6 +74,7 @@ WORKDAY_START = re.compile(r"^(https://[^/?#]+\.(?:myworkdayjobs|myworkdaysite)\
 WORKDAY_POSTING = re.compile(r"^(https://[^/?#]+\.(?:myworkdayjobs|myworkdaysite)\.com/(?!(?:[^?#]*/)?wday/cxs/)[^?#]*/job/[^?#]+?)/?(?=[?#]|$)", re.I)
 DONE = ("submitted", "confirmed", "unconfirmed", "stopped")     # count toward the day's applications
 ACTIVE = ("open", "running")
+RETRYABLE = ("held", "error", "timeout")     # runs the user can send back to try again
 STALE = 15 * 60             # a run with no report for this long has stopped
 MAX_TRIES = 2               # runs that ended in error or timeout before a job is left to the user
 SOURCES_CHECKED = {"ai", "saved", "prepared"}       # answers written for the form, as opposed to kit values
@@ -170,7 +171,7 @@ class AutoApply:
             f"SELECT company FROM autoapply_runs WHERE started >= ? AND state IN ({','.join('?' * len(DONE))})",
             (gap, *DONE))}
         tries: dict[str, list[str]] = {}
-        for key, state in conn.execute("SELECT job_key, state FROM autoapply_runs"):
+        for key, state in conn.execute("SELECT job_key, state FROM autoapply_runs WHERE state != 'retried'"):
             tries.setdefault(key, []).append(state)
         out = []
         for it in self.prep.items(("ready",)):
@@ -409,6 +410,27 @@ class AutoApply:
         finally:
             conn.close()
 
+    def retry(self, run_id: str = "") -> int:
+        """Sends a held or failed run (or, with no run_id, every one) back to be
+        tried again: the job is picked again as if it had never been tried. A
+        run held by the fit check has its posting read again. Returns how many."""
+        conn = self.connect()
+        try:
+            marks = ",".join("?" * len(RETRYABLE))
+            sql = f"SELECT run_id, job_key, reasons FROM autoapply_runs WHERE state IN ({marks})"
+            rows = conn.execute(sql + (" AND run_id = ?" if run_id else ""), (*RETRYABLE, *([run_id] if run_id else []))).fetchall()
+            with conn:
+                for rid, key, reasons in rows:
+                    conn.execute("UPDATE autoapply_runs SET state = 'retried' WHERE run_id = ?", (rid,))
+                    if any(str(r).startswith("unsure the posting fits") for r in json.loads(reasons or "[]")):
+                        conn.execute("DELETE FROM autoapply_fit WHERE job_key = ?", (key,))
+                    # Earlier failures of the same job don't count against the new try.
+                    conn.execute(f"UPDATE autoapply_runs SET state = 'retried' WHERE job_key = ? AND state IN ({marks})",
+                                 (key, *RETRYABLE))
+        finally:
+            conn.close()
+        return len(rows)
+
     # ------------------------------------------------------------ for the dashboard
 
     def activity(self, days: int = 7, now: float | None = None) -> dict:
@@ -416,7 +438,7 @@ class AutoApply:
         conn = self.connect()
         try:
             # Postings the fit check passed over aren't shown: there's nothing to do about them.
-            rows = conn.execute("SELECT run_id FROM autoapply_runs WHERE started >= ? AND state != 'skipped' "
+            rows = conn.execute("SELECT run_id FROM autoapply_runs WHERE started >= ? AND state NOT IN ('skipped', 'retried') "
                                 "ORDER BY started DESC LIMIT 300", (now - days * 86400,)).fetchall()
             runs = [self._run(conn, r[0]) for r in rows]
             today = self.done_today(conn, now)

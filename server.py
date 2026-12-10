@@ -1427,6 +1427,12 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:      # a page Onward can't read is the user's to finish, never a dropped request
                 log(f"autoapply report {run_id} failed:\n{traceback.format_exc()}")
                 return self._json(200, {"action": "hold", "reasons": [f"Onward couldn't read this page ({type(e).__name__})"]})
+        if path == "/api/autoapply/retry":
+            # The dashboard's Try again: one run, or every held or failed one.
+            n = AUTO.retry(str(data.get("run_id") or "")[:40])
+            if n:
+                PREP.wake.set()         # the queue's worker reads postings held by the fit check again
+            return self._json(200, {"retried": n})
         if path == "/api/autoapply/result":
             ok = AUTO.result(str(data.get("run_id", ""))[:40], str(data.get("outcome", ""))[:20],
                              str(data.get("detail", ""))[:500])
