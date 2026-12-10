@@ -171,17 +171,11 @@
   .picks { display: grid; gap: 10px; }
   /* Auto-apply's work on a job sits under its row. */
   .job-auto { display: grid; gap: 6px; padding: 0 16px 12px; font-size: 13px; }
-  .job-auto p, .auto-run p { margin: 0; white-space: pre-line; }
+  .job-auto p { margin: 0; white-space: pre-line; }
   .job-auto .warnline { color: var(--warn); }
   .r-ready.auto-held { color: var(--warn); }
   .r-ready.auto-done { color: var(--ok); }
-  .auto-runs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .auto-run { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font-size: 13px; }
-  .auto-run .row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-  .auto-run p { margin: 0; }
-  .auto-run .warnline { color: var(--warn); }
-  .auto-run.skipped, .auto-run.timeout { opacity: .75; }
-  .auto-run .acts, .job-auto .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .job-auto .acts { display: flex; flex-wrap: wrap; gap: 8px; }
   .auto-answers { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 0; }
   .auto-answers dt { color: var(--muted); }
   .auto-answers dd { margin: 0; white-space: pre-line; }
@@ -737,10 +731,8 @@
         </select>
       </div>
       <ul class="list" id="picks" aria-label="Today's picks"></ul>
-      <p class="section-h" id="autoOtherH" hidden>Other applications auto-apply worked on</p>
-      <ul class="auto-runs" id="autoRuns" aria-labelledby="autoOtherH" hidden></ul>
     </section>
-    <h2 class="queue-h" id="restTitle">Also ready</h2>
+    <h2 class="queue-h" id="restTitle">Also in the queue</h2>
     <ul class="list" id="qlist" aria-labelledby="restTitle"></ul>
   </section>
   <section id="settingsView" hidden aria-labelledby="settingsTitle"></section>
@@ -1883,20 +1875,20 @@ function jobRow(j, it, now = Date.now() / 1000) {
     "aria-label": `${title} at ${company}${pct != null ? `, ${pct}% match` : ""}${status ? ", " + status.toLowerCase() : ""}`,
     onclick: () => selectJob(key, { focus: "detail" }),
   },
-  el("span", { class: "r-main" }, el("span", { class: "r-title", text: title }), el("span", { class: "r-sub", text: `${company} · ${where}` })),
+  el("span", { class: "r-main" }, el("span", { class: "r-title", text: title }), el("span", { class: "r-sub", text: where ? `${company} · ${where}` : company })),
   el("span", { class: "r-mid" },
     el("span", { class: "r-pay num", text: j && j.pay_min ? "$" + payLabel(j) : "—" }),
     age ? el("span", { class: "r-age" + (age.hot ? " hot" : ""), title: age.title, text: age.text }) : null),
   el("span", { class: "r-state" },
     el("span", { class: "r-visa" + (lead && lead.warn ? " warn" : lead && /yes|h1b/.test(lead.cls) ? " good" : ""),
-      title: lead ? lead.text : null, text: lead ? shortVisa(lead.text) : V.sponsor ? "No H-1B record" : "" }),
+      title: lead ? lead.text : null, text: lead ? shortVisa(lead.text) : V.sponsor && j ? "No H-1B record" : "" }),
     el("span", { class: "r-ready" + (runState || (status === "Ready to apply" ? " ready" : it && it.state === "error" ? " error" : "")),
-      title: run && !mark ? "Auto-apply, " + fmt(run.started) : null, text: status || "Not prepared" })),
+      title: run && !mark ? `${status} (auto-apply, ${fmt(run.started)})` : status || null, text: status || "Not prepared" })),
   el("span", { class: "r-score", title: sc && sc.thin ? "Few keywords to go on, so this score is rough" : null },
     el("b", { class: "num", text: pct != null ? String(pct) + (sc && sc.thin ? "?" : "") : "—" }),
     el("i", { class: "bar", style: `--p:${pct != null ? pct : 0}%`, "aria-hidden": "true" })));
   const body = run && !mark ? autoRunBody(run) : [];
-  return el("li", { class: "job" + (mark ? " done" : "") + (sel ? " sel" : "") + (it ? " q-" + it.state : "") }, btn,
+  return el("li", { class: "job" + (mark ? " done" : "") + (sel ? " sel" : "") + (it && it.state ? " q-" + it.state : "") }, btn,
     body.length ? el("div", { class: "job-auto" }, ...body) : null);
 }
 
@@ -2019,7 +2011,7 @@ function renderDetail() {
   const pane = $("detail");
   if (!pane || !["jobs", "queue"].includes(state.view)) return;
   const key = state.sel;
-  const j = key ? jobByKey(key) : null, it = key ? queueByKey(key) : null;
+  const j = key ? jobByKey(key) : null, it = key ? queueByKey(key) || runOnlyItem(key) : null;
   if (!j && !it) {
     pane.replaceChildren(el("div", { class: "d-empty" }, el("p", { text: "Pick a job to see everything about it before you apply: its match, pay, visa evidence and the resume that goes on the form." })));
     return;
@@ -2034,7 +2026,7 @@ function renderDetail() {
   const apply = (j && j.apply_url) || (it && it.apply_url) || (j && j.url) || it.url;
 
   // Header: what and where, then the one primary action and the rest.
-  const meta = el("p", { class: "d-meta" }, el("b", { text: company }), " · ", j ? j.location : it.location,
+  const meta = el("p", { class: "d-meta" }, el("b", { text: company }), ...((j ? j.location : it.location) ? [" · ", j ? j.location : it.location] : []),
     ...(j ? otherBadges(j, mark).map((b) => [" ", b]).flat() : []), ...(j ? ageBadges(j, now).map((b) => [" ", b]).flat() : []));
   const actions = el("div", { class: "d-actions" },
     el("a", { class: "btn primary", href: apply, target: "_blank", rel: "noopener", "data-fk": fk("apply"),
@@ -3397,6 +3389,13 @@ function autoRunFor(key) {
   return runs.find((r) => r.job_key === key) || null;
 }
 
+/** A job auto-apply worked on that's no longer in the queue or the job list, shaped like a queue item. */
+function runOnlyItem(key) {
+  if (queueByKey(key) || jobByKey(key)) return null;
+  const r = autoRunFor(key);
+  return r ? { key, title: r.title, company: r.company, location: "", apply_url: r.apply_url, url: r.apply_url, state: "" } : null;
+}
+
 /** What a run left to read or do: why it stopped, the answers, and Try again or Finish it yourself. */
 function autoRunBody(r) {
   const answers = (r.answers || []).filter((x) => x.answer);
@@ -3414,9 +3413,8 @@ function autoRunBody(r) {
   ].filter(Boolean);
 }
 
-// Auto-apply's line under Today's picks, and the runs for jobs that aren't
-// listed on this page (their rows show the rest).
-function renderAuto(shown) {
+// Auto-apply's line under Today's picks; each job's row shows its run.
+function renderAuto() {
   const a = queue.auto;
   const on = !!a && (a.enabled || !!(a.runs || []).length);
   $("autoSub").hidden = !on;
@@ -3427,14 +3425,16 @@ function renderAuto(shown) {
   const again = latest.filter((r) => AUTO_RETRY.has(r.state));
   $("autoRetryAll").hidden = again.length < 2;
   $("autoRetryAll").onclick = () => retryAuto("", $("autoRetryAll"));
-  const other = latest.filter((r) => !shown.has(r.job_key));
-  $("autoOtherH").hidden = $("autoRuns").hidden = !other.length;
-  $("autoRuns").replaceChildren(...other.map((r) => el("li", { class: "auto-run " + r.state },
-    el("div", { class: "row" },
-      el("b", { text: r.company }), el("span", { text: r.title }),
-      el("span", { class: "spacer", style: "flex:1" }),
-      el("span", { class: "badge", text: AUTO_STATE[r.state] || r.state }), el("span", { class: "note", text: fmt(r.started) })),
-    ...autoRunBody(r))));
+}
+
+/** Jobs auto-apply worked on that neither the picks nor the queue list, newest run first. */
+function autoOnlyKeys(shown) {
+  const a = queue.auto;
+  const keys = [];
+  for (const r of (a && (a.enabled || (a.runs || []).length) ? a.runs || [] : [])) {
+    if (!shown.has(r.job_key) && !keys.includes(r.job_key)) keys.push(r.job_key);
+  }
+  return keys;
 }
 
 function renderQueue() {
@@ -3448,7 +3448,7 @@ function renderQueue() {
   if (!d) {
     head.replaceChildren("The local helper isn't responding, so the queue is unavailable.");
     list.replaceChildren();
-    renderAuto(picked);
+    renderAuto();
     return;
   }
   const s = d.settings, c = d.counts;
@@ -3465,14 +3465,16 @@ function renderQueue() {
     el("button", { type: "button", text: "Queue settings", onclick: openPrefs }),
   ].filter(Boolean));
   const items = d.items.filter((i) => !picked.has(i.key));
-  $("restTitle").hidden = !items.length && !!picked.size;
-  keepFocus(() => list.replaceChildren(...(items.length ? items.map((it) => jobRow(jobByKey(it.key), it)) : picked.size ? [] : [el("li", { class: "empty", text: !s.enabled
+  const runOnly = autoOnlyKeys(new Set([...picked, ...items.map((i) => i.key)]));
+  const rows = [...items.map((it) => jobRow(jobByKey(it.key), it)), ...runOnly.map((k) => jobRow(jobByKey(k), runOnlyItem(k)))];
+  $("restTitle").hidden = !rows.length && !!picked.size;
+  keepFocus(() => list.replaceChildren(...(rows.length ? rows : picked.size ? [] : [el("li", { class: "empty", text: !s.enabled
     ? "Preparing jobs is turned off. Press Settings above and turn on Prepare jobs to have good matches tailored here."
     : d.radar_updated
       ? `Nothing to apply to yet. New postings at ${s.threshold}%+ match are prepared here after each search.`
         + (state.resume ? "" : " Upload your resume on All jobs first: the queue only takes jobs it can score.")
       : "The queue starts after the next search." })])));
-  renderAuto(new Set([...picked, ...items.map((i) => i.key)]));
+  renderAuto();
   ensureSelection();
 }
 

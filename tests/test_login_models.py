@@ -212,7 +212,14 @@ class SettingsTests(Base):
             conn.request("POST", "/api/settings", json.dumps({"settings": {"chatgpt": chatgpt}}),
                          {"Host": f"{server.HOST}:{server.PORT}", "Content-Type": "application/json",
                           "Origin": f"http://{server.HOST}:{server.PORT}"})
-            r = conn.getresponse()
+            try:
+                r = conn.getresponse()
+            except TimeoutError:
+                # Name where the server is stuck, so a slow CI machine's stall can be found.
+                import sys
+                import traceback
+                stacks = "\n".join(f"thread {t}:\n" + "".join(traceback.format_stack(f)) for t, f in sys._current_frames().items())
+                self.fail("the settings request didn't answer in 10s; threads:\n" + stacks)
             body = json.loads(r.read().decode("utf-8"))
             conn.close()
             return r.status, body
