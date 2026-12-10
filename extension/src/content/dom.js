@@ -76,7 +76,23 @@
     fire(el, "input");
     fire(el, "change");
     if (blur) focusOut(el);
-    return el.value === v;
+    return sameValue(el.value, v);
+  }
+
+  /* Whether a box holds what was typed. Phone and money boxes reformat as you
+     type, "6175550100" showing as "(617) 555-0100" or "115000" as "115,000";
+     the same digits count, give or take a country code the box added or dropped. */
+  function sameValue(got, want) {
+    got = String(got == null ? "" : got);
+    want = String(want == null ? "" : want);
+    if (got === want) return true;
+    const NUMERIC = /^[\d\s()+.,$\-]+$/;
+    if (!NUMERIC.test(want) || !NUMERIC.test(got)) return false;
+    const a = got.replace(/\D/g, ""), b = want.replace(/\D/g, "");
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const [long, short] = a.length > b.length ? [a, b] : [b, a];
+    return short.length >= 7 && long.length - short.length <= 3 && long.endsWith(short);
   }
 
   /** The full sequence a real click produces; some widgets listen to mouseup or pointerdown only. */
@@ -121,5 +137,5 @@
     return l ? textOf(l) : "";
   }
 
-  JR.dom = { sleep, waitFor, visible, textOf, typeInto, clickSeq, key, keyChar, fire, nativeSetter, focusIn, focusOut, labelFor, wrappingLabel };
+  JR.dom = { sleep, waitFor, visible, textOf, typeInto, sameValue, clickSeq, key, keyChar, fire, nativeSetter, focusIn, focusOut, labelFor, wrappingLabel };
 })(globalThis);

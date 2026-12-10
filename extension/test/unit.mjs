@@ -424,5 +424,21 @@ check("one option for authorization and sponsorship together", () => {
   assert.equal(R.combinedAuth(nc, {}), "", "nothing saved, nothing picked");
 });
 
+vm.runInThisContext(readFileSync(new URL("../src/content/dom.js", import.meta.url), "utf8"));
+check("a box that reformats what was typed still holds it", () => {
+  const same = globalThis.JR.dom.sameValue;
+  assert.ok(same("(617) 555-0100", "6175550100"));
+  assert.ok(same("+1 617-555-0100", "6175550100"), "country code added");
+  assert.ok(same("617-555-0100", "+16175550100"), "country code dropped");
+  assert.ok(same("115,000", "115000"));
+  assert.ok(same("$115,000", "115000"));
+  assert.ok(same("Boston", "Boston"));
+  assert.ok(!same("", "6175550100"), "empty box");
+  assert.ok(!same("(617) 555-0199", "6175550100"), "different number");
+  assert.ok(!same("0100", "6175550100"), "only part of it");
+  assert.ok(!same("Bostn", "Boston"));
+  assert.ok(!same("1150", "115000"));
+});
+
 console.log(`${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -47,6 +47,14 @@ await test("greenhouse: fills text, react-select, async select, combobox, resume
   expect("greenhouse: consent left for the user", /I consent/.test(text));
 });
 
+await test("greenhouse: a phone number the box reformats counts as filled", async (page) => {
+  await seed(env, { profile: { phone: "6175550100" } });
+  await page.goto("https://job-boards.greenhouse.io/mockco/jobs/1001");
+  const text = await runFill(page);
+  expectState("phone", await page.evaluate(() => window.__mockState()), { phone: "(617) 555-0100", first_name: "Testy" });
+  expect("phone: not left for the user", !/^Phone\b/m.test((text.split(/Needs you/)[1] || "").split(/Filled \(/)[0]), text);
+});
+
 await test("greenhouse: remembers custom answers and offers written ones", async (page) => {
   await page.goto("https://job-boards.greenhouse.io/mockco/jobs/1001");
   await page.locator("#onward-autofill").waitFor({ state: "attached" });

@@ -492,7 +492,7 @@
       const v = W.get(q);
       if (!k || !v || v.length > 5000) continue;
       const ours = filledByUs.get(q.el);
-      if (ours && ours.value === v) continue;   // still what we put there
+      if (ours && JR.dom.sameValue(v, ours.value)) continue;   // still what we put there
       if (lastSaved.get(k) === v) continue;
       lastSaved.set(k, v);
       if (posting === null) posting = JR.sites.jobDescription(document);

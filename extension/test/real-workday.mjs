@@ -115,7 +115,7 @@ const byLabel = (r, re) => r.questions.find((x) => re.test(x.label)) || assert.f
 check("labels come from each question's legend", () => assert.equal(aq.questions.filter((x) => x.kind === "listbutton" && x.label).length, 6));
 check("citizen", () => assert.equal(byLabel(aq, /U\.S\. Citizen/).key, "citizen"));
 check("relocate", () => assert.equal(byLabel(aq, /relocate/).key, "relocate"));
-check("clearance is the user's", () => assert.equal(byLabel(aq, /Security Clearance/).cat, "never"));
+check("clearance comes from the Apply kit", () => assert.equal(byLabel(aq, /Security Clearance/).cat, "std"));
 check("former employee is a custom question", () => assert.equal(byLabel(aq, /Amentum employee/).cat, "custom"));
 
 console.log("• Voluntary Disclosures");

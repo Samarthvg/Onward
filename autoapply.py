@@ -117,6 +117,15 @@ def form_url(url: str) -> str:
     return url
 
 
+def _short(text, limit: int = 160) -> str:
+    """One line of text, cut at a word with an ellipsis when it's long."""
+    t = " ".join(str(text).split())
+    if len(t) <= limit:
+        return t
+    cut = t[:limit].rsplit(" ", 1)[0].rstrip(" ,;:.")
+    return cut + "…"
+
+
 def _int(v) -> int:
     try:
         return max(0, int(v or 0))
@@ -359,7 +368,9 @@ class AutoApply:
             out.append("no account password is saved in the Apply kit")
         required = [n for n in needs if n.get("required")]
         if required:
-            out.append("questions only you can answer: " + "; ".join(str(n.get("label") or "?")[:80] for n in required[:6]))
+            more = len(required) - 6
+            out.append("Questions only you can answer:\n" + "\n".join("• " + _short(n.get("label") or "?") for n in required[:6])
+                       + (f"\n• and {more} more" if more > 0 else ""))
         return out
 
     def _check_answers(self, run: dict, fields: list[dict]) -> tuple[list[dict], list[dict], list[str]]:

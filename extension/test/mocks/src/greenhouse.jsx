@@ -21,6 +21,12 @@ const NONCOMPETE = ["Yes", "No"].map((d, i) => ({ value: i, label: d }));
 
 const S = {};
 
+/* Like Greenhouse's phone box (intl-tel-input): ten digits show as "(617) 555-0100". */
+function asPhone(t) {
+  const d = t.replace(/\D/g, "");
+  return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : t;
+}
+
 function TextField({ id, label, required, type = "text", maxLength }) {
   const [v, setV] = useState("");
   S[id] = v;
@@ -28,7 +34,7 @@ function TextField({ id, label, required, type = "text", maxLength }) {
     <div className="text-input-wrapper"><div className="input-wrapper">
       <label id={id + "-label"} htmlFor={id} className="label">{label}{required && <span aria-hidden="true">*</span>}</label>
       <input id={id} className="input input__single-line" type={type} aria-required={required ? "true" : "false"} maxLength={maxLength}
-        value={v} onChange={(e) => setV(e.target.value)} />
+        value={v} onChange={(e) => setV(type === "tel" ? asPhone(e.target.value) : e.target.value)} />
     </div></div>
   );
 }
