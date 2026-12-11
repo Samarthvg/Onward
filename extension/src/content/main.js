@@ -881,7 +881,7 @@
     if (!auto || auto.done || !b) return false;
     b.scrollIntoView({ block: "center" });
     await sleep(300);
-    clickSeq(b);
+    clickSeq(JR.dom.coverOf(b) || b);    // Workday's click filter, when one lies over the button
     return true;
   }
 
@@ -1099,6 +1099,15 @@
     autoStatus(`${runName()}, pressing ${step}`);
     await press(b);
     if (await moved(() => !form.password.isConnected || !visible(form.password))) return;
+    // Each company's Workday keeps its own accounts: a sign-in the site says is wrong usually means
+    // there's no account here yet. Create one, once per run; that form is reported and pressed the same way.
+    const create = form.kind === "signin" && !auto.createTried && JR.account.createLink(document, pageErrors(document));
+    if (create) {
+      auto.createTried = true;
+      autoStatus(`${runName()}, no account on this site yet; creating one`);
+      await press(create);
+      return;
+    }
     autoStatus(`held: ${step} didn't go through.`);
     return autoEnd("held", `${step} didn't go through.` + errorsLine());
   }

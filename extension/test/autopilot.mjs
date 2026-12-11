@@ -262,10 +262,42 @@ const accountPage = `<!doctype html><html><body><div data-automation-id="createA
   });</script></body></html>`;
 const ACCT = { email: "testy@example.com", password: "Correct-Horse-9" };
 
-async function accountRun(name, decide, check, extra = {}) {
+// Live Workday (Intermountain): a "Submit"-labelled click filter lies over the Sign In
+// button and only it reacts; a press on the button underneath does nothing.
+// With `create`, the page also links to Create Account, as when there's no account on this site yet.
+const signInPage = (create = false) => `<!doctype html><html><body><div data-automation-id="signInPage">
+  <h2>Sign In</h2>
+  <label for="em">Email Address</label><input id="em" type="text" data-automation-id="email">
+  <label for="pw">Password</label><input id="pw" type="password" data-automation-id="password">
+  <div style="position:relative;width:300px">
+    <button id="go" type="submit" data-automation-id="signInSubmitButton" style="width:300px;height:40px">Sign In</button>
+    <div id="cover" data-automation-id="click_filter" role="button" aria-label="Submit" tabindex="0" style="position:absolute;inset:0"></div>
+  </div>${create ? '<p>Don\'t have an account yet? <button id="mk" type="button" data-automation-id="createAccountLink">Create Account</button></p>' : ""}
+  </div><script>window.__pressed = 0; window.__under = 0; window.__toCreate = 0; window.__created = 0; window.__agreed = null;
+  const mk = document.getElementById("mk");
+  if (mk) mk.addEventListener("click", () => {
+    window.__toCreate++;
+    document.body.innerHTML = '<div data-automation-id="createAccountPage"><h2>Create Account</h2>' +
+      '<label for="em2">Email Address</label><input id="em2" type="text" data-automation-id="email">' +
+      '<label for="pw2">Password</label><input id="pw2" type="password" data-automation-id="password">' +
+      '<label for="pw3">Verify New Password</label><input id="pw3" type="password" data-automation-id="verifyPassword">' +
+      '<label><input id="agree" type="checkbox" data-automation-id="createAccountCheckbox"> I agree to the terms</label>' +
+      '<button id="go2" type="button" data-automation-id="createAccountSubmitButton">Create Account</button></div>';
+    document.getElementById("go2").addEventListener("click", () => {
+      window.__created++; window.__agreed = document.getElementById("agree").checked;
+      document.body.innerHTML = "<h2>Verify your account</h2><p>We have sent you an email. Check your email to verify your account.</p>";
+    });
+  });
+  document.getElementById("go").addEventListener("click", () => { window.__under++; });
+  document.getElementById("cover").addEventListener("click", () => {
+    window.__pressed++;
+    document.querySelector("[data-automation-id=signInPage]").insertAdjacentHTML("afterbegin", '<div role="alert">Wrong email address or password.</div>');
+  });</script></body></html>`;
+
+async function accountRun(name, decide, check, extra = {}, body = accountPage) {
   await test(name, async () => {
     await env.ctx.route(/^http:\/\/127\.0\.0\.1:8765\/api\/account/, (route) => json(route, 200, ACCT));
-    await env.ctx.route(LOGIN, (route) => route.fulfill({ status: 200, contentType: "text/html", body: accountPage }));
+    await env.ctx.route(LOGIN, (route) => route.fulfill({ status: 200, contentType: "text/html", body }));
     try {
       const { page } = await startRun(LOGIN, "live", decide, extra);
       const res = await result(60000);
@@ -302,6 +334,23 @@ await accountRun("account page: without attest the agreement and the button stay
     expect("no attest: not pressed, not ticked", st.pressed === 0 && st.agree === false, JSON.stringify(st));
     expect("no attest: held", res && res.outcome === "held", JSON.stringify(app.results));
   });
+
+await accountRun("sign-in page: presses the click filter over Sign In, whatever its label",
+  () => ({ action: "next", reasons: [], attest: true }), async (page, res) => {
+    const st = await page.evaluate(() => ({ pressed: window.__pressed, under: window.__under }));
+    expect("sign in: the cover was pressed once", st.pressed === 1 && st.under === 0, JSON.stringify(st));
+    expect("sign in: reported as sign in", (app.reports[0] || {}).account === "signin", JSON.stringify(app.reports[0]));
+    expect("sign in: held with the site's message", res && res.outcome === "held" && /Wrong email address or password/.test(res.detail), JSON.stringify(app.results));
+  }, { attest: true }, signInPage());
+
+await accountRun("sign-in page: no account on this site yet, so it creates one once",
+  (r) => (r.account === "verify" ? { action: "hold", reasons: ["Verify your email."] } : { action: "next", reasons: [], attest: true }), async (page, res) => {
+    const st = await page.evaluate(() => ({ pressed: window.__pressed, toCreate: window.__toCreate, created: window.__created, agreed: window.__agreed }));
+    expect("create: signed in once, then created the account once", st.pressed === 1 && st.toCreate === 1 && st.created === 1 && st.agreed === true, JSON.stringify(st));
+    expect("create: reported sign in, create, then the email check", app.reports.map((r) => r.account).join() === "signin,create,verify",
+      JSON.stringify(app.reports.map((r) => r.account)));
+    expect("create: held at the email check", res && res.outcome === "held", JSON.stringify(app.results));
+  }, { attest: true }, signInPage(true));
 
 await accountRun("account page: accounts off, never pressed even on next",
   () => ({ action: "next", reasons: [], attest: true }), async (page, res) => {

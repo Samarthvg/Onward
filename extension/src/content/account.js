@@ -75,10 +75,24 @@
     const aid = form.kind === "create" ? "createAccountSubmitButton" : "signInSubmitButton";
     const name = (b) => (b.getAttribute("aria-label") || b.textContent || "").trim();
     const all = [...scope.querySelectorAll("button, [role='button'], input[type='submit']")].filter((b) => visibleEl(b) && !b.disabled);
-    const cover = all.find((b) => b.getAttribute("data-automation-id") === "click_filter" && want.test(name(b)));
-    if (cover) return cover;
-    return all.find((b) => b.getAttribute("data-automation-id") === aid)
-      || all.find((b) => want.test(b.tagName === "INPUT" ? b.value.trim() : name(b))) || null;
+    const named = all.find((b) => b.getAttribute("data-automation-id") === "click_filter" && want.test(name(b)));
+    if (named) return named;
+    const target = all.find((b) => b.getAttribute("data-automation-id") === aid)
+      || all.find((b) => b.getAttribute("data-automation-id") !== "click_filter" && want.test(b.tagName === "INPUT" ? b.value.trim() : name(b))) || null;
+    return target ? JR.dom.coverOf(target) || target : null;
+  }
+
+
+  /** The site said the email or password is wrong: usually no account on this site yet. */
+  const WRONG_LOGIN = /wrong (e-?mail|email address|password|user ?name)|incorrect (e-?mail|password|user ?name)|invalid (e-?mail|password|user ?name|credentials|login)|(account|user) (does not|doesn't) exist|no account (was )?found/i;
+
+  /** On a sign-in page that refused the details, the way to Create Account instead, or null. */
+  function createLink(doc, errors) {
+    if (!errors.some((e) => WRONG_LOGIN.test(e))) return null;
+    const all = [...doc.querySelectorAll("button, [role='button'], a")].filter((b) => visibleEl(b) && !b.disabled && !b.closest("#onward-autofill"));
+    return all.find((b) => b.getAttribute("data-automation-id") === "createAccountLink")
+      || all.find((b) => /^create (an )?account$/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
+        && b.getAttribute("data-automation-id") !== "createAccountSubmitButton") || null;
   }
 
   /** "Sign in with email" on a page that offers Google and Apple first, or null. */
@@ -102,5 +116,5 @@
     return false;
   }
 
-  JR.account = { find, fill, agreement, button, verifyPage, emailChoice };
+  JR.account = { find, fill, agreement, button, verifyPage, emailChoice, createLink };
 })(globalThis);

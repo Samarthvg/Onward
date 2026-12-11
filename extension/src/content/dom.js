@@ -95,6 +95,26 @@
     return short.length >= 7 && long.length - short.length <= 3 && long.endsWith(short);
   }
 
+  /* Workday lays a click filter over its buttons, and only the filter reacts
+     to a press. Its label varies ("Sign In" on some sites, "Submit" on
+     others), so it's found by where it sits: beside the button, or on top of it. */
+  function coverOf(b) {
+    const isCover = (el) => !!el && el !== b && el.getAttribute("data-automation-id") === "click_filter" && el.getClientRects().length > 0;
+    for (let p = b.parentElement, i = 0; p && i < 2; p = p.parentElement, i++) {
+      const c = [...p.querySelectorAll("[data-automation-id='click_filter']")].find((el) => isCover(el) && overlaps(el, b));
+      if (c) return c;
+    }
+    const r = b.getBoundingClientRect();
+    const top = b.ownerDocument.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const c = top && top.closest("[data-automation-id='click_filter']");
+    return isCover(c) ? c : null;
+  }
+
+  function overlaps(a, b) {
+    const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
+    return x.width > 0 && x.height > 0 && x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom;
+  }
+
   /** The full sequence a real click produces; some widgets listen to mouseup or pointerdown only. */
   function clickSeq(el) {
     const r = el.getBoundingClientRect();
@@ -137,5 +157,5 @@
     return l ? textOf(l) : "";
   }
 
-  JR.dom = { sleep, waitFor, visible, textOf, typeInto, sameValue, clickSeq, key, keyChar, fire, nativeSetter, focusIn, focusOut, labelFor, wrappingLabel };
+  JR.dom = { sleep, waitFor, visible, textOf, typeInto, sameValue, coverOf, clickSeq, key, keyChar, fire, nativeSetter, focusIn, focusOut, labelFor, wrappingLabel };
 })(globalThis);
