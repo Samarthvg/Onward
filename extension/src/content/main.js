@@ -150,7 +150,7 @@
         ? Object.assign({}, cls, { pick: (texts) => R.combinedAuth(texts, store.answers) }) : cls;
       const r = await W.set(q, values, how, ctx);
       if (r.ok) return Object.assign(base, { status: "filled", value: r.chosen, source: cls.cat });
-      return Object.assign(base, { status: "needs", why: r.why + (v === DECLINE ? " (no decline option here)" : "") });
+      return Object.assign(base, { status: "needs", why: r.why + (v === DECLINE ? " (no decline option here)" : ""), options: r.options });
     }
 
     // Custom question: offer what the user answered last time.
@@ -1207,7 +1207,12 @@
       const max = it.kind ? maxChars(it.q) : 0;
       if (max) f.max_chars = max;
       fields.push(f);
-      if (it.status === "needs") needs.push({ label, why: String(it.why || ""), required });
+      if (it.status === "needs") {
+        const n = { label, why: String(it.why || ""), required };
+        // What the form offered, so a choice nothing matched can be looked into later.
+        if (Array.isArray(it.options) && it.options.length) n.options = it.options.slice(0, 30).map((o) => String(o).slice(0, 120));
+        needs.push(n);
+      }
     }
     return { fields, needs };
   }

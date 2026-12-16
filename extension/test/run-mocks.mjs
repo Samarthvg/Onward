@@ -261,6 +261,21 @@ await test("workday: fills each step as the user moves on, never presses Next", 
   expect("workday: nothing submitted", (await page.evaluate(() => window.__submitted)) === 0);
 });
 
+await test("workday: choices worded the tenant's own way still answer how you heard and phone type", async (page) => {
+  const url = "https://mockco.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Software-Engineer_JR1001/apply/applyManually?wording=";
+  await page.goto(url + "names");
+  await runFill(page);
+  // "LinkedIn Jobs" and "LinkedIn Ads" both name LinkedIn; the personal mobile, not the work one.
+  expectState("workday names", await page.evaluate(() => window.__mockState()), {
+    "source--source": ["LinkedIn Jobs"], "phoneNumber--phoneType": "Personal Mobile",
+  });
+  await page.goto(url + "kinds");
+  await runFill(page);
+  // No LinkedIn to search for: its kind, Social Media, is opened and its catch-all picked.
+  expectState("workday kinds", await page.evaluate(() => window.__mockState()), { "source--source": ["Other Social Media"] });
+  expect("workday wording: no navigation by the extension", (await page.evaluate(() => window.__navClicks)) === 0);
+});
+
 await test("workday: empty sections get rows from the resume, plus skills and languages", async (page) => {
   await page.goto("https://mockco.wd5.myworkdayjobs.com/en-US/External/job/Boston-MA/Software-Engineer_JR1001/apply/applyManually?empty=1");
   await page.locator("#onward-autofill").waitFor({ state: "attached" });

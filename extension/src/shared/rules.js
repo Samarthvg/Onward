@@ -682,6 +682,45 @@
     return [...new Set(out.filter(Boolean))];
   }
 
+  // Where a site lists job sources by kind rather than by name ("Social Network" > "LinkedIn").
+  const SOCIAL_SITES = /^(linked ?in|facebook|twitter|x|instagram|tiktok|reddit|youtube)$/;
+  const JOB_BOARDS = /^(linked ?in|indeed|glassdoor|zip ?recruiter|handshake|dice|monster|wellfound|angel ?list|built ?in|simplify|hired|careerbuilder|google( jobs)?|jobright|levels fyi)$/;
+
+  /** When no option carries the saved answer's words, the one option that means the same thing
+   * ("Personal Mobile" for Mobile, "Social Network" for LinkedIn). An index, or -1. Only for
+   * answers where a near choice is still a true one. */
+  function closeOption(cls, value, options) {
+    const key = cls && cls.key;
+    if (key !== "phoneType" && key !== "hearAbout") return -1;
+    const v = normQ(value);
+    const opts = options.map(normQ);
+    const first = (re, not) => opts.findIndex((o) => o && re.test(o) && !(not && not.test(o)));
+    if (!v) return -1;
+    if (key === "phoneType") {
+      const kind = /mobile|cell/.test(v) ? /mobile|cell/ : /home|landline|telephone/.test(v) ? /home|land ?line|telephone/
+        : /work|office|business/.test(v) ? /work|office|business/ : null;
+      if (!kind) return -1;
+      // A personal phone is not a work one; a work phone may be any.
+      const not = /work|office|business/.test(v) ? /fax|pager/ : /work|office|business|company|fax|pager/;
+      const mine = opts.findIndex((o) => kind.test(o) && /personal|private/.test(o) && !not.test(o));
+      return mine >= 0 ? mine : first(kind, not);
+    }
+    // How you heard: the site by its name in any wording, then its kind, then the company's
+    // own careers site (where Onward finds postings), then "Other".
+    const squeeze = (s) => s.replace(/ /g, "");
+    const byName = squeeze(v).length < 3 ? -1 : opts.findIndex((o) => o && squeeze(o).includes(squeeze(v)));
+    if (byName >= 0) return byName;
+    const tries = [];
+    if (SOCIAL_SITES.test(v)) tries.push(/social/);
+    if (JOB_BOARDS.test(v)) tries.push(/job (board|site|posting|search)|online job|internet|online|advertis/);
+    tries.push(/company (web ?site|career)|career(s)? ?(site|page|web ?site|portal)|corporate (web ?)?site|^(our )?web ?site$/, /^other\b/);
+    for (const re of tries) {
+      const i = first(re);
+      if (i >= 0) return i;
+    }
+    return -1;
+  }
+
   /* ------------------------------------------------------------------ skills */
 
   // Sites name skills their own way: "Java (Programming Language)", "C++ Programming
@@ -897,7 +936,7 @@
   root.JR = root.JR || {};
   root.JR.rules = {
     PROFILE_FIELDS, STANDARD_ANSWERS, CHOICE_LABELS, combinedAuth, fallbackSalary, EEO_ANSWERS, DECLINE, DEFAULT_ANSWERS, DEFAULT_PROFILE, DEFAULT_SETTINGS,
-    US_STATES, CHOICE_KINDS, TEXT_KINDS, clean, normQ, classify, place, answerFor, pickOption, asText, alternatives, DECLINE_RE, historyField,
+    US_STATES, CHOICE_KINDS, TEXT_KINDS, clean, normQ, classify, place, answerFor, pickOption, closeOption, asText, alternatives, DECLINE_RE, historyField,
     companyKey, sameCompany, companyNames, namesIn, mentions, savedAnswerUse, languageList, relevantEntries, skillKey, sameSkill, splitSkills, skillSearchTerms, skillsForPosting,
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

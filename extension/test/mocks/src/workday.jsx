@@ -212,6 +212,14 @@ function AddButton({ onClick, label = "Add" }) {
 // ?empty: the sections start with no rows, only a heading and an Add button
 // (Workday when you apply without its resume parser), and carry no section ids.
 const EMPTY = new URLSearchParams(location.search).has("empty");
+// ?wording=names|kinds: choices worded as some tenants do. "names": several LinkedIn
+// sources and phone types that only say Mobile among others. "kinds": sources listed
+// by kind, LinkedIn not among them.
+const WORDING = new URLSearchParams(location.search).get("wording");
+const SOURCES = WORDING === "names" ? [["Job Board", ["Indeed", "LinkedIn Jobs", "LinkedIn Ads"]], ["Website", ["Company Website"]], "Other"]
+  : WORDING === "kinds" ? [["Social Media", ["Facebook", "Other Social Media"]], ["Website", ["Company Website"]], "Other"]
+  : [["Advertising", ["Indeed", "Handshake"]], ["Referral", ["Employee Referral"]], ["Social Network", ["Facebook", "LinkedIn", "Twitter"]], ["Website", ["Company Website"]]];
+const PHONE_TYPES = WORDING ? ["Business Mobile", "Personal Mobile", "Landline"] : ["Fax", "Mobile", "Pager", "Telephone"];
 
 // What Workday's own "Autofill with Resume" parser leaves behind: the first
 // job and school mostly right, one description mangled to ".js", a wrong GPA.
@@ -248,33 +256,54 @@ function Check({ id, aid, label }) {
 }
 
 /** Workday's date widget: separate month and year spinbuttons under one label.
- * As on live Workday, digits arrive as key presses; the number is kept in
- * aria-valuenow and shown in a display beside the box, and the input itself stays empty. */
+ * As on live Workday, digits arrive as key presses or input events; the number is
+ * kept in aria-valuenow and shown in a display beside the box. The date is checked
+ * only when focus leaves the whole widget: a date with some parts and not others is
+ * an "Invalid Date: /2025" error, and the parts are cleared. */
 function DateParts({ id, aid, label, month = true, day = false }) {
-  const part = (p, name, size) => {
-    const pid = `${id}-dateSection${p}-input`;
-    const [v, setV] = useState(S[pid] || "");
-    S[pid] = v;
-    const typed = useRef("");
+  const order = [month && "Month", day && "Day", "Year"].filter(Boolean);
+  const size = { Month: 2, Day: 2, Year: 4 };
+  const pid = (p) => `${id}-dateSection${p}-input`;
+  const [vals, setVals] = useState(() => Object.fromEntries(order.map((p) => [p, S[pid(p)] || ""])));
+  const [error, setError] = useState("");
+  for (const p of order) S[pid(p)] = vals[p];
+  const typed = useRef({});
+  const put = (p, raw) => {
+    const d = String(raw).replace(/\D/g, "").slice(-size[p]);
+    setVals((v) => ({ ...v, [p]: d ? d.padStart(size[p], "0") : "" }));
+  };
+  const onBlur = (e) => {
+    if (e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return;
+    setVals((v) => {
+      const filled = order.filter((p) => v[p]);
+      if (!filled.length || filled.length === order.length) { setError(""); return v; }
+      setError("Invalid Date: " + order.map((p) => v[p] || "").join("/"));
+      return Object.fromEntries(order.map((p) => [p, ""]));
+    });
+  };
+  const part = (p) => {
+    const v = vals[p];
     const onKeyDown = (e) => {
       if (!/^\d$/.test(e.key)) return;
       e.preventDefault();
-      typed.current = (typed.current + e.key).slice(-size);
-      setV(typed.current.padStart(size, "0"));
+      typed.current[p] = ((typed.current[p] || "") + e.key).slice(-size[p]);
+      put(p, typed.current[p]);
     };
     return (
-      <div id={`${id}-dateSection${p}`}>
+      <div id={`${id}-dateSection${p}`} key={p}>
         <div aria-hidden="true" data-automation-id={`dateSection${p}-display`}>{v || (p === "Year" ? "YYYY" : p === "Month" ? "MM" : "DD")}</div>
-        <input id={pid} role="spinbutton" aria-label={name} data-automation-id={`dateSection${p}-input`} size={size} value=""
+        <input id={pid(p)} role="spinbutton" aria-label={p} data-automation-id={`dateSection${p}-input`} size={size[p]}
+          value={v ? String(parseInt(v, 10)) : ""}
           aria-valuenow={v ? String(parseInt(v, 10)) : undefined} aria-valuetext={v ? String(parseInt(v, 10)) : undefined}
-          onChange={() => {}} onKeyDown={onKeyDown} onFocus={() => { typed.current = ""; }} />
+          onChange={(e) => put(p, e.target.value)} onKeyDown={onKeyDown} onFocus={() => { typed.current[p] = ""; }} />
       </div>
     );
   };
   return (
     <div data-automation-id={"formField-" + aid}>
       <label>{label}</label>
-      <div data-automation-id="dateInputWrapper">{month ? part("Month", "Month", 2) : null}{day ? part("Day", "Day", 2) : null}{part("Year", "Year", 4)}</div>
+      <div data-automation-id="dateInputWrapper" onBlur={onBlur}>{order.map(part)}</div>
+      {error ? <p data-automation-id="errorMessage" role="alert">{error}</p> : null}
     </div>
   );
 }
@@ -420,7 +449,7 @@ function Step({ n }) {
   if (n === 0) return (
     <>
       <Prompt id="source--source" aid="source" label="How Did You Hear About Us?" browse required
-        options={[["Advertising", ["Indeed", "Handshake"]], ["Referral", ["Employee Referral"]], ["Social Network", ["Facebook", "LinkedIn", "Twitter"]], ["Website", ["Company Website"]]]} />
+        options={SOURCES} />
       <Radio id="previousWorker" label="Have you previously worked for Mock Co?" options={YN} />
       <ListButton id="country--country" aid="country" label="Country" options={["Canada", "India", "United Kingdom", "United States of America"]} required />
       <Text id="name--legalName--firstName" aid="legalName--firstName" label="First Name" required />
@@ -432,7 +461,7 @@ function Step({ n }) {
       <ListButton id="address--countryRegion" aid="countryRegion" label="State" options={["Massachusetts", "New York", "Texas"]} required />
       <Text id="address--postalCode" aid="postalCode" label="Postal Code" required />
       <Text id="emailAddress--emailAddress" aid="email" label="Email Address" required type="email" />
-      <ListButton id="phoneNumber--phoneType" aid="phoneType" label="Phone Device Type" options={["Fax", "Mobile", "Pager", "Telephone"]} required />
+      <ListButton id="phoneNumber--phoneType" aid="phoneType" label="Phone Device Type" options={PHONE_TYPES} required />
       <Prompt id="phoneNumber--countryPhoneCode" aid="countryPhoneCode" label="Country Phone Code" required
         options={["India (+91)", "United States Minor Outlying Islands (+1)", "United States of America (+1)"]} />
       <Text id="phoneNumber--phoneNumber" aid="phoneNumber" label="Phone Number" required type="tel" />

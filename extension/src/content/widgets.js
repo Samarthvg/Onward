@@ -5,16 +5,18 @@
   "use strict";
   const JR = (root.JR = root.JR || {});
   const { sleep, waitFor, visible, textOf, typeInto, clickSeq, key, keyChar, fire, nativeSetter, focusIn, focusOut } = JR.dom;
-  const { pickOption, normQ } = JR.rules;
+  const { pickOption, closeOption, normQ } = JR.rules;
 
   const PLACEHOLDER = /^(select|choose|please select|select one|select an option|--+|none selected)\b/i;
 
-  function pickAny(values, texts) {
+  /** The option matching one of values; failing that, for answers where a near choice is
+   * still true (phone type, how you heard), the option that means the same. */
+  function pickAny(values, texts, cls) {
     for (const v of values) {
       const i = pickOption(v, texts);
       if (i >= 0) return i;
     }
-    return -1;
+    return cls ? closeOption(cls, values[0], texts) : -1;
   }
 
   /* --------------------------------------------------------------- simple */
@@ -39,8 +41,19 @@
     for (const ch of String(v)) keyChar(el, ch);
     // A box that ignores key presses takes the value the usual way.
     if (!(await waitFor(took, 300))) typeInto(el, String(v), { blur: false });
-    focusOut(el);
-    return (await waitFor(took, 800)) ? { ok: true, chosen: v } : { ok: false, why: "the page rejected the value" };
+    // Workday checks a date only when focus leaves the whole widget, and clears a date
+    // that has a month but no year yet ("Invalid Date: /2025"). So focus stays inside
+    // until every part is filled; the next part's focus moves it along.
+    if (!(await waitFor(took, 800))) return { ok: false, why: "the page rejected the value" };
+    if (dateComplete(el)) focusOut(el);
+    return { ok: true, chosen: v };
+  }
+
+  /** Whether the date widget holding this part has every part filled (or there's no widget). */
+  function dateComplete(el) {
+    const wrap = el.closest("[data-automation-id='dateInputWrapper']");
+    if (!wrap) return true;
+    return [...wrap.querySelectorAll("[role='spinbutton']")].every((p) => p === el || getText({ el: p }) !== "");
   }
 
   async function setText(q, values) {
@@ -60,9 +73,9 @@
     return o && o.value !== "" && !PLACEHOLDER.test(o.text.trim()) ? o.text.trim() : "";
   }
 
-  async function setSelect(q, values) {
+  async function setSelect(q, values, cls) {
     const opts = selectOptions(q);
-    const i = pickAny(values, opts.map((o) => o.text));
+    const i = pickAny(values, opts.map((o) => o.text), cls);
     if (i < 0) return { ok: false, why: "no option matches your saved answer", options: opts.map((o) => o.text.trim()) };
     nativeSetter(q.el).call(q.el, opts[i].value);
     fire(q.el, "input");
@@ -77,14 +90,14 @@
     return q.controls.map((c, i) => (c.checked ? q.options[i] : "")).filter(Boolean).join(", ");
   }
 
-  async function setChecks(q, values) {
+  async function setChecks(q, values, cls) {
     if (q.single) {
       const want = values[0] === "yes" || values[0] === "checked";
       if (!["yes", "no", "checked", "unchecked"].includes(values[0])) return { ok: false, why: "unclear answer for a checkbox" };
       if (q.el.checked !== want) q.el.click();
       return { ok: q.el.checked === want, chosen: want ? "checked" : "unchecked" };
     }
-    const i = pickAny(values, q.options);
+    const i = pickAny(values, q.options, cls);
     if (i < 0) return { ok: false, why: "no option matches your saved answer", options: q.options };
     const c = q.controls[i];
     if (!c.checked) c.click();
@@ -150,20 +163,20 @@
 
   /* pick, when given, chooses from the options' texts before the values are tried
    * (an option that answers several standard questions at once). */
-  async function chooseFrom(q, values, getList, { search, allowFirst, optSel, wait = 1500, pick } = {}) {
+  async function chooseFrom(q, values, getList, { search, allowFirst, optSel, wait = 1500, pick, cls } = {}) {
     const ready = () => { const l = getList(); return l && optionNodes(l, optSel).length && !busy(l) ? l : null; };
     let list = await waitFor(ready, wait);
     let opts = optionNodes(list, optSel);
     const picked = pick ? pick(opts.map(textOf)) : "";
     let i = picked ? opts.map(textOf).indexOf(picked) : -1;
-    if (i < 0) i = pickAny(values, opts.map(textOf));
+    if (i < 0) i = pickAny(values, opts.map(textOf), search ? null : cls);
     if (i < 0 && search) {
       typeInto(q.el, search, { blur: false });
       keyChar(q.el, search.slice(-1));
       await sleep(250);
       list = await waitFor(ready, 4000);
       opts = optionNodes(list, optSel);
-      i = pickAny(values, opts.map(textOf));
+      i = pickAny(values, opts.map(textOf), cls);
     }
     if (i < 0 && allowFirst && opts.length) i = 0;
     if (i < 0) return { ok: false, why: opts.length ? "no option matches your saved answer" : "the list didn't open", options: opts.map(textOf).slice(0, 30) };
@@ -179,7 +192,7 @@
     await openRSelect(q, ctl);
     // A place search's top hit for "Boston, MA" is the right Boston.
     const r = await chooseFrom(q, values, () => listboxOf(q), { search: cls && cls.pick ? "" : searchTerm(values[0]),
-      allowFirst: !!(cls && cls.key === "location" && !cls.transform), pick: cls && cls.pick });
+      allowFirst: !!(cls && cls.key === "location" && !cls.transform), pick: cls && cls.pick, cls });
     await sleep(80);
     if (listboxOf(q)) closeMenu(q);
     if (!r.ok) {
@@ -242,7 +255,7 @@
   async function setListButton(q, values, cls) {
     clickSeq(q.el);
     const doc = q.el.ownerDocument;
-    const r = await chooseFrom(q, values, () => listboxOf(q) || popupListbox(doc), { pick: cls && cls.pick });
+    const r = await chooseFrom(q, values, () => listboxOf(q) || popupListbox(doc), { pick: cls && cls.pick, cls });
     if (!r.ok) { key(doc.activeElement || q.el, "Escape"); return r; }
     await sleep(150);
     return { ok: true, chosen: getListButton(q) || r.chosen };
@@ -313,7 +326,7 @@
 
   /** Searches for `term` and picks the choice matching one of `values`, or the first that `match(texts)`
    * points to. With exact, only an exact match counts. */
-  async function pickPrompt(q, values, term, { exact = false, wait = 5000, match = null } = {}) {
+  async function pickPrompt(q, values, term, { exact = false, wait = 5000, match = null, cls = null } = {}) {
     const doc = q.el.ownerDocument;
     const before = promptChips(q);
     const matchIn = (texts) => {
@@ -324,7 +337,8 @@
       if (i >= 0) return i;
       // "Computer Science (General)" is Computer Science.
       const bare = (t) => normQ(String(t).replace(/\s*\([^)]*\)\s*/g, " "));
-      return texts.findIndex((t) => values.some((v) => bare(v) === bare(t)));
+      const b = texts.findIndex((t) => values.some((v) => bare(v) === bare(t)));
+      return b >= 0 || !cls ? b : closeOption(cls, values[0], texts);
     };
     const added = () => promptChips(q).filter((c) => !before.includes(c));
     clickSeq(q.el);
@@ -386,15 +400,21 @@
     return { ok: false, why: seen.length ? "no option matches your saved answer" : "the search found nothing", options: seen.slice(0, 30) };
   }
 
-  async function setPrompt(q, values) {
+  async function setPrompt(q, values, cls) {
     const term = searchTerm(values[0]);
     if (!term) return { ok: false, why: "no saved answer" };
     const have = promptChips(q);
     if (have.length && pickAny(values, have) >= 0) return { ok: true, chosen: have.join(", ") };
-    const r = await pickPrompt(q, values, term);
-    if (r.ok || !/\(/.test(term)) return r;
+    const r = await pickPrompt(q, values, term, { cls });
+    if (r.ok) return r;
     // "United States of America (+1)" is found by its name alone.
-    return pickPrompt(q, values, term.replace(/\s*\(.*$/, ""));
+    if (/\(/.test(term)) return pickPrompt(q, values, term.replace(/\s*\(.*$/, ""), { cls });
+    // A list of kinds ("Social Network" > "LinkedIn") may not search by name: open it and look.
+    if (cls && cls.key === "hearAbout") {
+      const b = await pickPrompt(q, values, "", { cls });
+      if (b.ok) return b;
+    }
+    return r;
   }
 
   /* ------------------------------------------------------------------ file */

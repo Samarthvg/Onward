@@ -123,6 +123,21 @@ check("phone type picks Workday's Mobile", () => {
   const alts = R.alternatives({ key: "phoneType" }, "Mobile");
   assert.equal(["Fax", "Mobile", "Pager", "Telephone"][alts.map((a) => R.pickOption(a, ["Fax", "Mobile", "Pager", "Telephone"])).find((i) => i >= 0)], "Mobile");
 });
+check("close options: phone type and how you heard, in the tenant's own words", () => {
+  const close = (key, v, opts) => opts[R.closeOption({ key }, v, opts)];
+  assert.equal(close("phoneType", "Mobile", ["Business Mobile", "Personal Mobile", "Landline"]), "Personal Mobile");
+  assert.equal(close("phoneType", "Mobile", ["Work Cell", "Home Cellular", "Fax"]), "Home Cellular");
+  assert.equal(close("phoneType", "Mobile", ["Fax", "Pager", "Work Mobile"]), undefined);
+  assert.equal(close("phoneType", "Work", ["Personal Mobile", "Business Mobile"]), "Business Mobile");
+  assert.equal(close("hearAbout", "LinkedIn", ["Indeed", "Linked In - Job Posting", "LinkedIn Ads"]), "Linked In - Job Posting");
+  assert.equal(close("hearAbout", "LinkedIn", ["Advertising", "Social Network", "Website"]), "Social Network");
+  assert.equal(close("hearAbout", "Indeed", ["Social Media", "Online Job Board", "Referral"]), "Online Job Board");
+  assert.equal(close("hearAbout", "LinkedIn", ["Employee Referral", "Company Website", "Other"]), "Company Website");
+  assert.equal(close("hearAbout", "Career fair", ["Employee Referral", "Job Fair", "Other"]), "Other");
+  assert.equal(close("hearAbout", "LinkedIn", ["Employee Referral", "Recruiter"]), undefined);
+  // Only where a near choice is still true: never for a yes/no or a degree.
+  assert.equal(R.closeOption({ key: "workAuth" }, "yes", ["Other"]), -1);
+});
 check("phone code picks the country's entry", () => {
   const opts = ["United States Minor Outlying Islands (+1)", "United States of America (+1)", "India (+91)"];
   const alts = R.alternatives({ key: "country" }, "United States");
